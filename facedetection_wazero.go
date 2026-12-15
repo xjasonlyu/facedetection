@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"math"
 	"sync"
 
 	"github.com/tetratelabs/wazero"
@@ -14,159 +15,163 @@ import (
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
-// Layout of the result buffer: an int32 number of faces, followed by the faces
-// as 16 int16 each. All values are little-endian.
+// These are defined in facedetect_hw.h.
 const (
-	resultSize = 0x9000
-	maxFaces   = 1024
-	headerSize = 4
-	faceSize   = 16 * 2
+	resultSize = 0x9000 // size of the result buffer
+	maxFaces   = 1024   // maximum number of faces in it
 )
 
 //go:embed lib/facedetection.wasm
 var wasmBinary []byte
 
-// The runtime and the compiled module are shared by all calls, and are never
-// closed. They are set by initWasm.
-var (
-	wasmOnce    sync.Once
-	wasmRuntime wazero.Runtime
-	wasmModule  wazero.CompiledModule
-	wasmErr     error
-)
-
-func initWasm() {
+// loadWasm returns the runtime and the compiled module, which all detectors
+// share. They are created on first use, and never closed.
+var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	ctx := context.Background()
 	r := wazero.NewRuntime(ctx)
-	if _, err := wasi_snapshot_preview1.Instantiate(ctx, r); err != nil {
-		r.Close(ctx)
-		wasmErr = fmt.Errorf("instantiate wasi: %w", err)
-		return
-	}
+	wasi_snapshot_preview1.MustInstantiate(ctx, r)
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
-		r.Close(ctx)
-		wasmErr = fmt.Errorf("compile module: %w", err)
-		return
+		panic("facedetection: " + err.Error())
 	}
-	wasmRuntime, wasmModule = r, m
+	return r, m
+})
+
+// newModule returns a new instance of the module. It must be closed, because
+// the runtime keeps a reference to it.
+func newModule() api.Module {
+	r, m := loadWasm()
+	// Without a name, there can be many instances. The module is a WASI reactor,
+	// so _initialize must run before any other function.
+	config := wazero.NewModuleConfig().WithName("").WithStartFunctions("_initialize")
+	mod, err := r.InstantiateModule(context.Background(), m, config)
+	if err != nil {
+		panic("facedetection: " + err.Error())
+	}
+	return mod
 }
 
-// instance is an instance of the module. It is not safe for concurrent use, and
-// its memory never shrinks. It must be closed, because the runtime refers to it.
-type instance struct {
+// detector implements [Detector].
+type detector struct {
+	mu  sync.Mutex // mod is not safe for concurrent use
 	mod api.Module
 }
 
-func newInstance() (*instance, error) {
-	wasmOnce.Do(initWasm)
-	if wasmErr != nil {
-		return nil, wasmErr
+func (d *detector) Detect(img image.Image) ([]Face, error) {
+	if img == nil || img.Bounds().Empty() {
+		return nil, errors.New("facedetection: empty image")
+	}
+	// The results are 16-bit integers.
+	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
+		return nil, fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
 	}
 
-	// Being anonymous lets instances coexist. The module is a reactor:
-	// _initialize must run before any other function.
-	mod, err := wasmRuntime.InstantiateModule(context.Background(), wasmModule, wazero.NewModuleConfig().
-		WithName("").
-		WithStartFunctions("_initialize"))
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.mod.IsClosed() {
+		return nil, errors.New("facedetection: detector is closed")
+	}
+	faces, err := d.detect(img)
 	if err != nil {
-		return nil, fmt.Errorf("instantiate module: %w", err)
+		// The module may be in an inconsistent state, or hold gigabytes of
+		// memory if it ran out of it, so replace it.
+		d.mod.Close(context.Background())
+		d.mod = newModule()
+		return nil, fmt.Errorf("facedetection: %w", err)
 	}
-	return &instance{mod: mod}, nil
+	return faces, nil
 }
 
-// close releases all of the memory of the instance.
-func (in *instance) close() error {
-	return in.mod.Close(context.Background())
+func (d *detector) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.mod.Close(context.Background())
 }
 
-// detect runs the detector on a tightly packed BGR image.
-//
-// The instance must be closed after an error. That also releases the buffers,
-// which are only freed on success: free is not safe to call after a trap.
-func (in *instance) detect(bgr []byte, width, height int) ([]Face, error) {
-	result, err := in.malloc(resultSize)
+// detect calls facedetect_hw_cnn on img. After an error, the module must be
+// closed, which also releases the buffer: it is not safe to call free then.
+func (d *detector) detect(img image.Image) ([]Face, error) {
+	// The buffer holds the result, followed by the pixels.
+	bgr := toBGR(img)
+	result, err := d.malloc(resultSize + len(bgr))
 	if err != nil {
 		return nil, err
 	}
-	pixels, err := in.malloc(len(bgr))
-	if err != nil {
-		return nil, err
-	}
-	if !in.mod.Memory().Write(pixels, bgr) {
-		return nil, errors.New("write image: out of memory bounds")
+	pixels := result + resultSize
+	if !d.mod.Memory().Write(pixels, bgr) {
+		return nil, errors.New("image buffer out of range")
 	}
 
-	_, err = in.mod.ExportedFunction("facedetect_hw_cnn").Call(context.Background(),
-		api.EncodeU32(result),
-		api.EncodeU32(pixels),
-		api.EncodeI32(int32(width)),
-		api.EncodeI32(int32(height)),
-		api.EncodeI32(int32(width*3)))
+	width, height := img.Bounds().Dx(), img.Bounds().Dy()
+	_, err = d.mod.ExportedFunction("facedetect_hw_cnn").Call(context.Background(),
+		uint64(result), uint64(pixels), uint64(width), uint64(height), uint64(width*3))
 	if err != nil {
-		return nil, fmt.Errorf("detect faces: %w", err)
+		return nil, fmt.Errorf("facedetect_hw_cnn: %w", err)
 	}
 
-	// buf is a view of the instance's memory, so parse it before freeing.
-	buf, ok := in.mod.Memory().Read(result, resultSize)
+	// buf refers to the memory of the module, so parse it before freeing it.
+	buf, ok := d.mod.Memory().Read(result, resultSize)
 	if !ok {
-		return nil, errors.New("read result: out of memory bounds")
+		return nil, errors.New("result buffer out of range")
 	}
-	faces, err := parseFaces(buf)
+	faces, err := parseFaces(buf, img.Bounds().Min)
 	if err != nil {
 		return nil, err
 	}
-
-	if err := in.free(pixels); err != nil {
-		return nil, err
-	}
-	if err := in.free(result); err != nil {
+	if err := d.free(result); err != nil {
 		return nil, err
 	}
 	return faces, nil
 }
 
-// malloc allocates size bytes in the memory of the instance.
-func (in *instance) malloc(size int) (uint32, error) {
-	res, err := in.mod.ExportedFunction("malloc").Call(context.Background(), api.EncodeU32(uint32(size)))
+// malloc allocates n bytes in the memory of the module.
+func (d *detector) malloc(n int) (uint32, error) {
+	res, err := d.mod.ExportedFunction("malloc").Call(context.Background(), uint64(n))
 	if err != nil {
-		return 0, fmt.Errorf("allocate %d bytes: %w", size, err)
+		return 0, fmt.Errorf("malloc: %w", err)
 	}
-	ptr := api.DecodeU32(res[0])
-	if ptr == 0 {
-		return 0, fmt.Errorf("allocate %d bytes: out of memory", size)
+	if res[0] == 0 {
+		return 0, errors.New("malloc: out of memory")
 	}
-	return ptr, nil
+	return uint32(res[0]), nil
 }
 
-// free releases memory allocated by malloc.
-func (in *instance) free(ptr uint32) error {
-	if _, err := in.mod.ExportedFunction("free").Call(context.Background(), api.EncodeU32(ptr)); err != nil {
-		return fmt.Errorf("free memory: %w", err)
+// free frees the memory at ptr, which malloc returned.
+func (d *detector) free(ptr uint32) error {
+	if _, err := d.mod.ExportedFunction("free").Call(context.Background(), uint64(ptr)); err != nil {
+		return fmt.Errorf("free: %w", err)
 	}
 	return nil
 }
 
-// parseFaces decodes the result buffer. The faces do not refer to buf.
-func parseFaces(buf []byte) ([]Face, error) {
-	n := int32(binary.LittleEndian.Uint32(buf))
-	if n < 0 || n > maxFaces {
+// rawFace is the layout of a face in the result buffer.
+type rawFace struct {
+	Score      int16 // from 0 to 100
+	X, Y, W, H int16
+	Landmarks  [5]struct{ X, Y int16 }
+	_          int16
+}
+
+// parseFaces parses the result buffer, which is the number of faces followed by
+// the faces. Their coordinates are relative to origin.
+func parseFaces(buf []byte, origin image.Point) ([]Face, error) {
+	n := binary.LittleEndian.Uint32(buf)
+	if n > maxFaces {
 		return nil, fmt.Errorf("invalid number of faces: %d", n)
+	}
+	raw := make([]rawFace, n)
+	if _, err := binary.Decode(buf[4:], binary.LittleEndian, raw); err != nil {
+		return nil, err
 	}
 
 	faces := make([]Face, n)
-	for i := range faces {
-		b := buf[headerSize+i*faceSize:]
-		field := func(i int) int {
-			return int(int16(binary.LittleEndian.Uint16(b[i*2:])))
-		}
-
+	for i, r := range raw {
 		f := &faces[i]
-		f.Score = float64(field(0)) / 100
-		f.Rect.Min = image.Pt(field(1), field(2))
-		f.Rect.Max = f.Rect.Min.Add(image.Pt(field(3), field(4)))
-		for j := range f.Landmarks {
-			f.Landmarks[j] = image.Pt(field(5+j*2), field(6+j*2))
+		f.Score = float64(r.Score) / 100
+		f.Rect.Min = origin.Add(image.Pt(int(r.X), int(r.Y)))
+		f.Rect.Max = f.Rect.Min.Add(image.Pt(int(r.W), int(r.H)))
+		for j, p := range r.Landmarks {
+			f.Landmarks[j] = origin.Add(image.Pt(int(p.X), int(p.Y)))
 		}
 	}
 	return faces, nil

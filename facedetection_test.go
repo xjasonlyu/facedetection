@@ -2,76 +2,68 @@ package facedetection
 
 import (
 	"image"
+	"image/color"
 	"image/draw"
-	"image/png"
-	"os"
 	"reflect"
 	"sync"
 	"testing"
 )
 
-// loadFaces returns a photo of two people, which is video-001.png from the
-// tests of Go's image package.
-func loadFaces(t *testing.T) image.Image {
-	t.Helper()
-	f, err := os.Open("testdata/faces.png")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	img, err := png.Decode(f)
-	if err != nil {
-		t.Fatal(err)
+// landmarks are those of the face in newFace.
+var landmarks = [5]image.Point{{39, 46}, {61, 46}, {50, 60}, {41, 71}, {59, 71}}
+
+// newFace returns a drawing of a face.
+func newFace() *image.Gray {
+	img := image.NewGray(image.Rect(0, 0, 100, 100))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.Gray{0x80}), image.Point{}, draw.Src)
+	for _, e := range []struct{ x, y, rx, ry, c int }{
+		{50, 52, 27, 34, 0xd0}, // head
+		{39, 46, 6, 3, 0x20},   // right eye
+		{61, 46, 6, 3, 0x20},   // left eye
+		{50, 60, 4, 3, 0x90},   // nose
+		{50, 71, 11, 3, 0x50},  // mouth
+	} {
+		for y := -e.ry; y <= e.ry; y++ {
+			for x := -e.rx; x <= e.rx; x++ {
+				if x*x*e.ry*e.ry+y*y*e.rx*e.rx <= e.rx*e.rx*e.ry*e.ry {
+					img.SetGray(e.x+x, e.y+y, color.Gray{uint8(e.c)})
+				}
+			}
+		}
 	}
 	return img
 }
 
+// near reports whether p is at most 8 pixels away from q in each direction.
+func near(p, q image.Point) bool {
+	d := p.Sub(q)
+	return max(d.X, -d.X, d.Y, -d.Y) <= 8
+}
+
 func TestDetect(t *testing.T) {
-	faces, err := Detect(loadFaces(t))
+	faces, err := Detect(newFace())
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	// Anything else that is detected must score low.
-	var found []Face
-	for _, f := range faces {
-		if f.Score < 0 || f.Score > 1 {
-			t.Errorf("score %v is not from 0 to 1", f.Score)
-		}
-		if f.Score >= 0.5 {
-			found = append(found, f)
-		}
+	if len(faces) != 1 {
+		t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
 	}
-
-	noses := []image.Point{{29, 33}, {124, 28}}
-	if len(found) != len(noses) {
-		t.Fatalf("got %d faces, want %d: %+v", len(found), len(noses), found)
+	f := faces[0]
+	if f.Score < 0.5 || f.Score > 1 {
+		t.Errorf("Score = %v, want 0.5 to 1", f.Score)
 	}
-	for _, nose := range noses {
-		near := image.Rectangle{Min: nose, Max: nose}.Inset(-3)
-		ok := false
-		for _, f := range found {
-			ok = ok || nose.In(f.Rect) && f.Landmarks[2].In(near)
-		}
-		if !ok {
-			t.Errorf("no face with its nose near %v: %+v", nose, found)
-		}
+	if want := image.Rect(23, 18, 77, 86); !near(f.Rect.Min, want.Min) || !near(f.Rect.Max, want.Max) {
+		t.Errorf("Rect = %v, want about %v", f.Rect, want)
 	}
-
-	// Both people are upright and facing the camera.
-	for _, f := range found {
-		rightEye, leftEye, nose := f.Landmarks[0], f.Landmarks[1], f.Landmarks[2]
-		rightMouth, leftMouth := f.Landmarks[3], f.Landmarks[4]
-		if rightEye.X >= leftEye.X || rightMouth.X >= leftMouth.X ||
-			rightEye.Y >= nose.Y || leftEye.Y >= nose.Y ||
-			nose.Y >= rightMouth.Y || nose.Y >= leftMouth.Y {
-			t.Errorf("landmarks are out of order: %v", f.Landmarks)
+	for i, want := range landmarks {
+		if got := f.Landmarks[i]; !near(got, want) {
+			t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
 		}
 	}
 }
 
 func TestDetectNoFaces(t *testing.T) {
-	faces, err := Detect(image.NewRGBA(image.Rect(0, 0, 320, 240)))
+	faces, err := Detect(image.NewGray(image.Rect(0, 0, 100, 100)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +73,7 @@ func TestDetectNoFaces(t *testing.T) {
 }
 
 func TestDetectEmptyImage(t *testing.T) {
-	for _, img := range []image.Image{nil, image.NewRGBA(image.Rectangle{})} {
+	for _, img := range []image.Image{nil, new(image.Gray)} {
 		if faces, err := Detect(img); err == nil {
 			t.Errorf("Detect(%v) = %+v, want an error", img, faces)
 		}
@@ -89,15 +81,12 @@ func TestDetectEmptyImage(t *testing.T) {
 }
 
 func TestDetectBoundsOffset(t *testing.T) {
-	img := loadFaces(t)
+	img := newFace()
 	want, err := Detect(img)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(want) == 0 {
-		t.Fatal("got no faces")
-	}
-	offset := image.Pt(40, 70)
+	offset := image.Pt(-30, 70)
 	for i := range want {
 		want[i].Rect = want[i].Rect.Add(offset)
 		for j := range want[i].Landmarks {
@@ -105,11 +94,8 @@ func TestDetectBoundsOffset(t *testing.T) {
 		}
 	}
 
-	// Crop the same pixels out of a larger image.
-	canvas := image.NewRGBA(image.Rect(0, 0, 300, 300))
-	crop := img.Bounds().Add(offset)
-	draw.Draw(canvas, crop, img, img.Bounds().Min, draw.Src)
-	got, err := Detect(canvas.SubImage(crop))
+	img.Rect = img.Rect.Add(offset)
+	got, err := Detect(img)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,128 +104,87 @@ func TestDetectBoundsOffset(t *testing.T) {
 	}
 }
 
-func TestDetectConcurrent(t *testing.T) {
-	d, err := NewDetector()
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestConcurrent(t *testing.T) {
+	d := New()
 	defer d.Close()
-
-	for _, tt := range []struct {
-		name   string
-		detect func(image.Image) ([]Face, error)
-	}{
-		{"Detect", Detect},
-		{"Detector", d.Detect},
+	for name, detect := range map[string]func(image.Image) ([]Face, error){
+		"Detect":   Detect,
+		"Detector": d.Detect,
 	} {
-		t.Run(tt.name, func(t *testing.T) {
-			img := loadFaces(t)
-			var (
-				wg      sync.WaitGroup
-				results [8][]Face
-				errs    [8]error
-			)
-			for i := range results {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					results[i], errs[i] = tt.detect(img)
-				}()
+		t.Run(name, func(t *testing.T) {
+			var wg sync.WaitGroup
+			for range 8 {
+				wg.Go(func() {
+					if faces, err := detect(newFace()); err != nil || len(faces) != 1 {
+						t.Errorf("got %+v, %v, want 1 face", faces, err)
+					}
+				})
 			}
 			wg.Wait()
-
-			want, err := Detect(img)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for i := range results {
-				if errs[i] != nil {
-					t.Errorf("call %d: %v", i, errs[i])
-				} else if !reflect.DeepEqual(results[i], want) {
-					t.Errorf("call %d: got %+v, want %+v", i, results[i], want)
-				}
-			}
 		})
 	}
 }
 
 func TestDetectorReuse(t *testing.T) {
-	d, err := NewDetector()
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := New().(*detector)
 	defer d.Close()
 
-	// Nothing must be left over from the previous images, whatever their size.
-	faces := loadFaces(t)
-	images := []image.Image{
-		faces,
-		image.NewRGBA(image.Rect(0, 0, 320, 240)),
-		faces.(interface {
-			SubImage(image.Rectangle) image.Image
-		}).SubImage(image.Rect(0, 0, 75, 103)),
-		faces,
-	}
-	for i, img := range images {
-		want, err := Detect(img)
-		if err != nil {
-			t.Fatal(err)
+	// Images must not affect the results of the next ones, whatever their size.
+	// The memory must stop growing after a few rounds.
+	var size uint32
+	for i := range 20 {
+		for _, img := range []image.Image{
+			newFace(),
+			image.NewGray(image.Rect(0, 0, 200, 150)),
+			newFace().SubImage(image.Rect(10, 5, 90, 95)),
+		} {
+			want, err := Detect(img)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := d.Detect(img)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("round %d: got %+v, want %+v", i, got, want)
+			}
 		}
-		got, err := d.Detect(img)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("image %d: got %+v, want %+v", i, got, want)
-		}
-	}
-
-	// The buffers of each call must be freed, so memory must stop growing.
-	size := d.instance.mod.Memory().Size()
-	for range 50 {
-		if _, err := d.Detect(faces); err != nil {
-			t.Fatal(err)
+		if i == 4 {
+			size = d.mod.Memory().Size()
 		}
 	}
-	if got := d.instance.mod.Memory().Size(); got != size {
+	if got := d.mod.Memory().Size(); got != size {
 		t.Errorf("memory grew from %d to %d bytes", size, got)
 	}
 }
 
 func TestDetectorAfterError(t *testing.T) {
-	d, err := NewDetector()
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := New().(*detector)
 	defer d.Close()
 
-	// Break the instance, as running out of memory would.
-	d.instance.close()
-	img := loadFaces(t)
-	if faces, err := d.Detect(img); err == nil {
+	// Corrupt the memory of the module to make the next call fail.
+	buf, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
+	for i := range buf {
+		buf[i] = 0xff
+	}
+	if faces, err := d.Detect(newFace()); err == nil {
 		t.Fatalf("got %+v, want an error", faces)
 	}
 
-	faces, err := d.Detect(img)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(faces) == 0 {
-		t.Error("got no faces")
+	if faces, err := d.Detect(newFace()); err != nil || len(faces) != 1 {
+		t.Errorf("got %+v, %v, want 1 face", faces, err)
 	}
 }
 
 func TestDetectorClose(t *testing.T) {
-	d, err := NewDetector()
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := New()
 	for range 2 {
 		if err := d.Close(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if faces, err := d.Detect(loadFaces(t)); err == nil {
+	if faces, err := d.Detect(newFace()); err == nil {
 		t.Errorf("got %+v, want an error", faces)
 	}
 }

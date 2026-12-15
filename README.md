@@ -51,13 +51,10 @@ func main() {
 }
 ```
 
-To process many images, such as the frames of a video, reuse a `Detector`. It keeps its memory between calls, so it must be closed:
+To process many images, such as the frames of a video, use a `Detector`. It keeps its memory between calls, and must be closed:
 
 ```go
-d, err := facedetection.NewDetector()
-if err != nil {
-	log.Fatal(err)
-}
+d := facedetection.New()
 defer d.Close()
 
 for _, img := range images {
