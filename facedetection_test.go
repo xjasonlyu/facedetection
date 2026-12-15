@@ -69,7 +69,7 @@ func TestDetect(t *testing.T) {
 		},
 	}
 
-	faces := mustDetect(t, readImage(t, "testdata/sample-single.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/single.jpg"))
 	if len(faces) != 1 {
 		t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
 	}
@@ -93,7 +93,7 @@ func TestDetectGroup(t *testing.T) {
 		{103, 308}, {287, 290}, {478, 314}, {669, 319}, // front row
 	}
 
-	faces := mustDetect(t, readImage(t, "testdata/sample-group.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/group.jpg"))
 	if len(faces) != len(noses) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
@@ -140,7 +140,7 @@ func TestDetectImageSize(t *testing.T) {
 // The coordinates of a face must be relative to the origin of the image, even
 // if its bounds do not start there.
 func TestDetectBoundsOffset(t *testing.T) {
-	img := readImage(t, "testdata/sample-single.jpg")
+	img := readImage(t, "testdata/single.jpg")
 	offset := image.Pt(-30, 70)
 	moved := image.NewRGBA(img.Bounds().Add(offset))
 	draw.Draw(moved, moved.Rect, img, img.Bounds().Min, draw.Src)
@@ -159,7 +159,7 @@ func TestDetectBoundsOffset(t *testing.T) {
 }
 
 func TestDetectConcurrent(t *testing.T) {
-	img := readImage(t, "testdata/sample-single.jpg")
+	img := readImage(t, "testdata/single.jpg")
 	want := mustDetect(t, img)
 
 	var wg sync.WaitGroup
@@ -177,7 +177,7 @@ func TestDetectConcurrent(t *testing.T) {
 // An image must not affect the results for the next ones, whatever their size.
 func TestDetectorReuse(t *testing.T) {
 	d := newTestDetector(t)
-	sample := readImage(t, "testdata/sample-single.jpg")
+	sample := readImage(t, "testdata/single.jpg")
 	for i, img := range []image.Image{
 		sample,
 		image.NewGray(image.Rect(0, 0, 100, 100)),
@@ -198,7 +198,7 @@ func TestDetectorReuse(t *testing.T) {
 // The memory of a detector must stop growing after a few calls.
 func TestDetectorMemory(t *testing.T) {
 	d := newTestDetector(t)
-	img := readImage(t, "testdata/sample-single.jpg")
+	img := readImage(t, "testdata/single.jpg")
 	detect := func(n int) (size uint32) {
 		for range n {
 			if _, err := d.Detect(img); err != nil {
@@ -220,7 +220,7 @@ func TestDetectorInvalidImage(t *testing.T) {
 	if _, err := d.Detect(nil); err == nil {
 		t.Error("Detect(nil) succeeded, want an error")
 	}
-	if _, err := d.Detect(readImage(t, "testdata/sample-single.jpg")); err != nil {
+	if _, err := d.Detect(readImage(t, "testdata/single.jpg")); err != nil {
 		t.Errorf("Detect failed after an invalid image: %v", err)
 	}
 }
@@ -228,7 +228,7 @@ func TestDetectorInvalidImage(t *testing.T) {
 // A trap in the module must close the detector.
 func TestDetectorTrap(t *testing.T) {
 	d := newTestDetector(t)
-	img := readImage(t, "testdata/sample-single.jpg")
+	img := readImage(t, "testdata/single.jpg")
 	if _, err := d.Detect(img); err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestDetectorClose(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Detect(readImage(t, "testdata/sample-single.jpg")); err == nil {
+	if _, err := d.Detect(readImage(t, "testdata/single.jpg")); err == nil {
 		t.Error("Detect succeeded after Close, want an error")
 	}
 }
