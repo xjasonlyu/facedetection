@@ -36,9 +36,14 @@ jobs:
       - name: Verify WASM
         id: verify
         run: |
+          # Compare only the contents, not the executable bit.
+          git config core.fileMode false
           git add -N lib/facedetection.wasm
           if ! git diff --exit-code --stat -- lib/facedetection.wasm; then
-            echo "::error::Stale WASM. Run 'make -C lib' with CI's Zig version."
+            msg="lib/facedetection.wasm does not match its sources."
+            msg+=" Run 'make -C lib' with the Zig version set in wasm.yml,"
+            msg+=" or download the artifact from this run, and commit the file."
+            echo "::error::$msg"
             exit 1
           fi
 
