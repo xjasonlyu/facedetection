@@ -98,8 +98,13 @@ func TestDetectGroup(t *testing.T) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
 	for _, nose := range noses {
-		if !slices.ContainsFunc(faces, func(f Face) bool { return near(f.Landmarks[2], nose) }) {
+		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks[2], nose) })
+		if i < 0 {
 			t.Errorf("no face with its nose at about %v: %+v", nose, faces)
+			continue
+		}
+		if f := faces[i]; f.Score < 0.8 || !nose.In(f.Rect) {
+			t.Errorf("got %+v, want a score of at least 0.8 and a Rect around %v", f, nose)
 		}
 	}
 	if !slices.IsSortedFunc(faces, func(a, b Face) int { return cmp.Compare(b.Score, a.Score) }) {
@@ -195,14 +200,21 @@ func TestDetectorReuse(t *testing.T) {
 	}
 }
 
-// The memory of a detector must stop growing after a few calls.
+// The memory of a detector must stop growing after a few rounds, even if the
+// size of the images varies.
 func TestDetectorMemory(t *testing.T) {
 	d := newTestDetector(t)
-	img := readImage(t, "testdata/single.jpg")
-	detect := func(n int) (size uint32) {
-		for range n {
-			if _, err := d.Detect(img); err != nil {
-				t.Fatal(err)
+	images := []image.Image{
+		readImage(t, "testdata/single.jpg"),
+		image.NewGray(image.Rect(0, 0, 100, 100)),
+		image.NewGray(image.Rect(0, 0, 400, 300)),
+	}
+	detect := func(rounds int) (size uint32) {
+		for range rounds {
+			for _, img := range images {
+				if _, err := d.Detect(img); err != nil {
+					t.Fatal(err)
+				}
 			}
 		}
 		return d.mod.Memory().Size()
@@ -214,14 +226,20 @@ func TestDetectorMemory(t *testing.T) {
 	}
 }
 
-// An invalid image must not close the detector.
+// An invalid image must not close the detector or affect the next results.
 func TestDetectorInvalidImage(t *testing.T) {
 	d := newTestDetector(t)
 	if _, err := d.Detect(nil); err == nil {
 		t.Error("Detect(nil) succeeded, want an error")
 	}
-	if _, err := d.Detect(readImage(t, "testdata/single.jpg")); err != nil {
-		t.Errorf("Detect failed after an invalid image: %v", err)
+
+	img := readImage(t, "testdata/single.jpg")
+	got, err := d.Detect(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := mustDetect(t, img); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
 
