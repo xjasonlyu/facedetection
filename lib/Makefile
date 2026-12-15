@@ -5,15 +5,15 @@ HWY_REPO = https://github.com/google/highway
 HWY_COMMIT = ac0d5d297b13ab1b89f48484fc7911082d76a93f
 
 BUILD = build
-FDT_SRC = $(BUILD)/libfacedetection
-HWY_SRC = $(BUILD)/highway
+FDT_SRC = $(BUILD)/libfacedetection-$(FDT_COMMIT)
+HWY_SRC = $(BUILD)/highway-$(HWY_COMMIT)
 
 CXX = zig c++
 
 SOURCES = \
 	cxa_thread_atexit.cpp \
 	$(FDT_SRC)/src/facedetectcnn-data.cpp \
-	$(sort $(wildcard $(FDT_SRC)/highway/src/*.cpp))
+	$(FDT_SRC)/highway/src/*.cpp
 
 CXXFLAGS = \
 	--target=wasm32-wasi \
@@ -43,7 +43,7 @@ $(FDT_SRC):
 $(HWY_SRC):
 	$(call fetch,$@,$(HWY_REPO),$(HWY_COMMIT))
 
-$(BUILD)/facedetection.wasm: cxa_thread_atexit.cpp $(FDT_SRC) $(HWY_SRC)
+$(BUILD)/facedetection.wasm: $(FDT_SRC) $(HWY_SRC)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(SOURCES)
 
 facedetection.wasm.gz: $(BUILD)/facedetection.wasm
@@ -52,7 +52,7 @@ facedetection.wasm.gz: $(BUILD)/facedetection.wasm
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all clean
+.PHONY: all clean $(BUILD)/facedetection.wasm
 
 define fetch
 	git -c advice.detachedHead=false clone -q --depth 1 --revision=$(3) $(2) $(1)
