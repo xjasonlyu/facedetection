@@ -30,7 +30,7 @@ for _, face := range faces {
 }
 ```
 
-To process multiple images, reate a `Detector` and reuse it, then close it when done. A `Detector` is not safe for concurrent use, so each goroutine needs its own.
+To process multiple images, create a `Detector` and reuse it, then close it when done. A `Detector` is not safe for concurrent use, so each goroutine needs its own.
 
 ```go
 d, err := facedetection.New()
