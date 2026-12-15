@@ -1,0 +1,54 @@
+name: WASM
+
+on:
+  pull_request:
+    paths: &paths
+      - 'lib/**'
+      - '.github/workflows/wasm.yml'
+  push:
+    branches:
+      - main
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.17.1'
+
+      - name: Build WASM
+        run: make -C lib
+
+      - name: Verify WASM
+        id: verify
+        run: |
+          git config core.fileMode false
+          git add -N lib/facedetection.wasm
+          if ! git diff --exit-code --stat -- lib/facedetection.wasm; then
+            msg="lib/facedetection.wasm does not match its sources."
+            msg+=" Run 'make -C lib' with the Zig version set in wasm.yml,"
+            msg+=" or download the artifact from this run, and commit the file."
+            echo "::error::$msg"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.verify.conclusion == 'failure'
+        with:
+          path: lib/facedetection.wasm
+          archive: false
+          if-no-files-found: error
