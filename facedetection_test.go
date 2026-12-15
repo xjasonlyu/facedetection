@@ -2,11 +2,15 @@ package facedetection
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"image"
 	"image/color"
 	"image/draw"
+	_ "image/jpeg"
+	"os"
 	"reflect"
+	"slices"
 	"sync"
 	"testing"
 )
@@ -42,25 +46,83 @@ func near(p, q image.Point) bool {
 	return max(d.X, -d.X, d.Y, -d.Y) <= 8
 }
 
-func TestDetect(t *testing.T) {
-	faces, err := Detect(newFace())
+// readImage returns the image in the named file.
+func readImage(t *testing.T, name string) image.Image {
+	t.Helper()
+	f, err := os.Open(name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(faces) != 1 {
-		t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		t.Fatal(err)
 	}
-	f := faces[0]
-	if f.Score < 0.5 || f.Score > 1 {
-		t.Errorf("Score = %v, want 0.5 to 1", f.Score)
+	return img
+}
+
+func TestDetect(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		img       image.Image
+		rect      image.Rectangle
+		landmarks [5]image.Point
+	}{
+		{"drawing", newFace(), image.Rect(23, 18, 77, 86), landmarks},
+		{
+			"photo",
+			readImage(t, "testdata/astronaut.jpg"),
+			image.Rect(174, 103, 263, 214),
+			[5]image.Point{{197, 141}, {241, 141}, {217, 164}, {196, 181}, {234, 182}},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			faces, err := Detect(tt.img)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(faces) != 1 {
+				t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
+			}
+			f := faces[0]
+			if f.Score < 0.5 || f.Score > 1 {
+				t.Errorf("Score = %v, want 0.5 to 1", f.Score)
+			}
+			if !near(f.Rect.Min, tt.rect.Min) || !near(f.Rect.Max, tt.rect.Max) {
+				t.Errorf("Rect = %v, want about %v", f.Rect, tt.rect)
+			}
+			for i, want := range tt.landmarks {
+				if got := f.Landmarks[i]; !near(got, want) {
+					t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
+				}
+			}
+		})
 	}
-	if want := image.Rect(23, 18, 77, 86); !near(f.Rect.Min, want.Min) || !near(f.Rect.Max, want.Max) {
-		t.Errorf("Rect = %v, want about %v", f.Rect, want)
+}
+
+func TestDetectGroup(t *testing.T) {
+	faces, err := Detect(readImage(t, "testdata/sample.jpg"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for i, want := range landmarks {
-		if got := f.Landmarks[i]; !near(got, want) {
-			t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
+	noses := []image.Point{
+		// Back row, from left to right.
+		{116, 169}, {205, 146}, {294, 162}, {373, 148}, {455, 152}, {541, 164},
+		// Front row, from left to right.
+		{133, 249}, {259, 244}, {389, 247}, {502, 232},
+	}
+	if len(faces) != len(noses) {
+		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
+	}
+	for _, nose := range noses {
+		if !slices.ContainsFunc(faces, func(f Face) bool {
+			return f.Score >= 0.5 && nose.In(f.Rect) && near(f.Landmarks[2], nose)
+		}) {
+			t.Errorf("no face with its nose at about %v: %+v", nose, faces)
 		}
+	}
+	if !slices.IsSortedFunc(faces, func(a, b Face) int { return cmp.Compare(b.Score, a.Score) }) {
+		t.Errorf("faces are not in descending order of score: %+v", faces)
 	}
 }
 
