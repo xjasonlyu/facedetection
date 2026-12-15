@@ -1,14 +1,10 @@
-name: WASM
+name: CI
 
 on:
   pull_request:
-    paths: &paths
-      - 'lib/**'
-      - '.github/workflows/wasm.yml'
   push:
     branches:
       - main
-    paths: *paths
 
 permissions:
   contents: read
@@ -18,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  test:
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,21 +23,52 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test -race ./...
+
+  wasm:
+    name: Wasm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            wasm:
+              - 'lib/**'
+              - '.github/workflows/ci.yml'
+
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        if: steps.filter.outputs.wasm == 'true'
         with:
           version: '0.17.1'
 
-      - name: Build WASM
+      - name: Build Wasm
+        if: steps.filter.outputs.wasm == 'true'
         run: make -C lib
 
-      - name: Verify WASM
+      - name: Verify Wasm
         id: verify
+        if: steps.filter.outputs.wasm == 'true'
         run: |
           git config core.fileMode false
           git add -N lib/libfacedetection.wasm
           if ! git diff --exit-code --stat -- lib/libfacedetection.wasm; then
             msg="lib/libfacedetection.wasm does not match its sources."
-            msg+=" Run 'make -C lib' with the Zig version set in wasm.yml,"
+            msg+=" Run 'make -C lib' with the Zig version set in ci.yml,"
             msg+=" or download the artifact from this run, and commit the file."
             echo "::error::$msg"
             exit 1
