@@ -1,14 +1,10 @@
-name: WASM
+name: CI
 
 on:
   pull_request:
-    paths: &paths
-      - 'lib/**'
-      - '.github/workflows/wasm.yml'
   push:
     branches:
       - main
-    paths: *paths
 
 permissions:
   contents: read
@@ -18,7 +14,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test -race ./...
+
+  wasm:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,7 +51,7 @@ jobs:
           git add -N lib/libfacedetection.wasm
           if ! git diff --exit-code --stat -- lib/libfacedetection.wasm; then
             msg="lib/libfacedetection.wasm does not match its sources."
-            msg+=" Run 'make -C lib' with the Zig version set in wasm.yml,"
+            msg+=" Run 'make -C lib' with the Zig version set in ci.yml,"
             msg+=" or download the artifact from this run, and commit the file."
             echo "::error::$msg"
             exit 1
