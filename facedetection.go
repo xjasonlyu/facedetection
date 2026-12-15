@@ -63,9 +63,9 @@ func New() (Detector, error) {
 // high.
 //
 // Detect does not scale img down, so large images are slower and take more
-// memory: about 60 MB for 640x480 pixels, and 2 GB for 4000x3000. Images much
-// larger than 25 megapixels need more than the 4 GB that WebAssembly can
-// address, which is an error.
+// memory: at its peak, about 200 MB for 640x480 pixels, and up to 5 GB for
+// 4000x3000. Images much larger than 25 megapixels need more than the 4 GB that
+// WebAssembly can address, which is an error.
 //
 // Detect does not filter faces by score either, and often returns some that are
 // doubtful. The caller should ignore those that score too low.
@@ -93,16 +93,17 @@ func checkImage(img image.Image) error {
 	return nil
 }
 
-// toBGR returns the pixels of img in BGR order, without padding between rows.
-func toBGR(img image.Image) []byte {
+// writeBGR writes the pixels of img to dst in BGR order, without padding between
+// rows. It converts one row at a time, to not need a copy of the whole image.
+func writeBGR(dst []byte, img image.Image) {
 	b := img.Bounds()
-	rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
-
-	bgr := make([]byte, 0, len(rgba.Pix)/4*3)
-	for i := 0; i < len(rgba.Pix); i += 4 {
-		p := rgba.Pix[i : i+4 : i+4]
-		bgr = append(bgr, p[2], p[1], p[0])
+	row := image.NewRGBA(image.Rect(0, 0, b.Dx(), 1))
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		draw.Draw(row, row.Rect, img, image.Pt(b.Min.X, y), draw.Src)
+		for i := 0; i < len(row.Pix); i += 4 {
+			p := row.Pix[i : i+4 : i+4]
+			dst[0], dst[1], dst[2] = p[2], p[1], p[0]
+			dst = dst[3:]
+		}
 	}
-	return bgr
 }

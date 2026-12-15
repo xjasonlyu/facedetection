@@ -81,18 +81,22 @@ func (d *detector) Close() error {
 // detect calls facedetect_hw_cnn on img. After an error, the module must be
 // closed, which also releases the buffer: it is not safe to call free then.
 func (d *detector) detect(img image.Image) ([]Face, error) {
+	width, height := img.Bounds().Dx(), img.Bounds().Dy()
+	size := width * height * 3
+
 	// The buffer holds the result, followed by the pixels.
-	bgr := toBGR(img)
-	result, err := d.malloc(resultSize + len(bgr))
+	result, err := d.malloc(resultSize + size)
 	if err != nil {
 		return nil, err
 	}
 	pixels := result + resultSize
-	if !d.mod.Memory().Write(pixels, bgr) {
+	// bgr refers to the memory of the module, so this writes to it directly.
+	bgr, ok := d.mod.Memory().Read(pixels, uint32(size))
+	if !ok {
 		return nil, errors.New("image buffer out of range")
 	}
+	writeBGR(bgr, img)
 
-	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	_, err = d.mod.ExportedFunction("facedetect_hw_cnn").Call(context.Background(),
 		uint64(result), uint64(pixels), uint64(width), uint64(height), uint64(width*3))
 	if err != nil {
