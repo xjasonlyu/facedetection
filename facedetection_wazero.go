@@ -63,7 +63,7 @@ func newDetector() (Detector, error) {
 	}, nil
 }
 
-func (d *detector) Detect(img image.Image) ([]Face, error) {
+func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 	if err := checkImage(img); err != nil {
 		return nil, err
 	}
@@ -71,11 +71,19 @@ func (d *detector) Detect(img image.Image) ([]Face, error) {
 		return nil, errors.New("facedetection: detector is closed")
 	}
 
-	faces, err := d.detect(img)
-	if err != nil {
+	defer func() {
+		// The methods of img can panic, for example if its pixels are truncated.
+		if r := recover(); r != nil {
+			err = fmt.Errorf("facedetection: panic: %v", r)
+		}
 		// The module may be in an inconsistent state or hold gigabytes of
 		// memory, so do not reuse it.
-		d.Close()
+		if err != nil {
+			d.Close()
+		}
+	}()
+
+	if faces, err = d.detect(img); err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
 	}
 	return faces, nil

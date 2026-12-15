@@ -2,6 +2,7 @@ package facedetection
 
 import (
 	"bytes"
+	"encoding/binary"
 	"image"
 	"image/color"
 	"image/draw"
@@ -81,6 +82,23 @@ func TestDetectEmptyImage(t *testing.T) {
 	}
 }
 
+func TestDetectImageSize(t *testing.T) {
+	for _, tt := range []struct {
+		w, h int
+		ok   bool
+	}{
+		{32767, 1, true},
+		{1, 32767, true},
+		{32768, 1, false},
+		{1, 32768, false},
+	} {
+		_, err := Detect(image.NewGray(image.Rect(0, 0, tt.w, tt.h)))
+		if ok := err == nil; ok != tt.ok {
+			t.Errorf("%dx%d: got error %v, want success = %v", tt.w, tt.h, err, tt.ok)
+		}
+	}
+}
+
 func TestDetectBoundsOffset(t *testing.T) {
 	img := newFace()
 	want, err := Detect(img)
@@ -128,6 +146,34 @@ func TestWriteBGR(t *testing.T) {
 	writeBGR(got, img.SubImage(image.Rect(1, 1, 3, 3)))
 	if want := []byte{3, 2, 1, 6, 5, 4, 9, 8, 7, 12, 11, 10}; !bytes.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestParseFaces(t *testing.T) {
+	buf := make([]byte, resultSize)
+	for i, v := range []int16{
+		2, 0, // number of faces
+		90, -5, 10, 20, 30, 1, 15, 9, 16, 5, 20, 2, 25, 8, 26, -1,
+		50, 60, 40, 25, 35, 65, 45, 75, 46, 70, 50, 66, 55, 74, 56, -1,
+	} {
+		binary.LittleEndian.PutUint16(buf[2*i:], uint16(v))
+	}
+
+	got, err := parseFaces(buf, image.Pt(100, 200))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Face{{
+		Score:     0.9,
+		Rect:      image.Rect(95, 210, 115, 240),
+		Landmarks: [5]image.Point{{101, 215}, {109, 216}, {105, 220}, {102, 225}, {108, 226}},
+	}, {
+		Score:     0.5,
+		Rect:      image.Rect(160, 240, 185, 275),
+		Landmarks: [5]image.Point{{165, 245}, {175, 246}, {170, 250}, {166, 255}, {174, 256}},
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
 
@@ -199,6 +245,19 @@ func TestDetectorAfterError(t *testing.T) {
 	}
 	if faces, err := d.Detect(newFace()); err == nil {
 		t.Errorf("got %+v, want an error", faces)
+	}
+}
+
+func TestDetectorPanic(t *testing.T) {
+	d := newTestDetector(t)
+
+	// Reading the pixels of this image panics, because it has none.
+	img := &image.Gray{Stride: 100, Rect: image.Rect(0, 0, 100, 100)}
+	if faces, err := d.Detect(img); err == nil {
+		t.Errorf("got %+v, want an error", faces)
+	}
+	if !d.mod.IsClosed() {
+		t.Error("the detector is not closed")
 	}
 }
 

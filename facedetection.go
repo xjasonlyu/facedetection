@@ -66,6 +66,9 @@ func New() (Detector, error) {
 // The results include faces with scores as low as 0.2, many of which are false
 // positives. Callers should discard those below a threshold of their choice.
 //
+// Transparent pixels are treated as black, which can hide faces. Callers should
+// draw such images over a suitable background first.
+//
 // Detect is safe for concurrent use by multiple goroutines.
 func Detect(img image.Image) ([]Face, error) {
 	d, err := New()
