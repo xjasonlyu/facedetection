@@ -2,15 +2,13 @@ name: WASM
 
 on:
   pull_request:
-    paths:
+    paths: &paths
       - 'lib/**'
       - '.github/workflows/wasm.yml'
   push:
     branches:
       - main
-    paths:
-      - 'lib/**'
-      - '.github/workflows/wasm.yml'
+    paths: *paths
 
 permissions:
   contents: read
@@ -40,7 +38,7 @@ jobs:
         run: |
           git add -N lib/facedetection.wasm
           if ! git diff --exit-code --stat -- lib/facedetection.wasm; then
-            echo "::error file=lib/facedetection.wasm::The WASM is stale. Run 'make -C lib' with the Zig version in wasm.yml, or download the artifact from this run, and commit the result."
+            echo "::error::Stale WASM. Run 'make -C lib' and commit the result."
             exit 1
           fi
 
