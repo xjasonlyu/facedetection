@@ -31,7 +31,7 @@ jobs:
         run: go test -race ./...
 
   wasm:
-    name: WASM
+    name: Wasm
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -56,11 +56,11 @@ jobs:
         with:
           version: '0.17.1'
 
-      - name: Build WASM
+      - name: Build Wasm
         if: steps.filter.outputs.wasm == 'true'
         run: make -C lib
 
-      - name: Verify WASM
+      - name: Verify Wasm
         id: verify
         if: steps.filter.outputs.wasm == 'true'
         run: |
