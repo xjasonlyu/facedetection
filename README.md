@@ -63,6 +63,6 @@ for _, img := range images {
 }
 ```
 
-Both are safe for concurrent use, but a `Detector` runs one call at a time. Use several to process images in parallel.
+The function `Detect` is safe for concurrent use, but a `Detector` is not: use one per goroutine to process images in parallel.
 
 Images are not scaled down either. Large ones are slow and take a lot of memory (about 2 GB at 12 megapixels), so scale them down first.

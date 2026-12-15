@@ -53,7 +53,6 @@ func newModule() api.Module {
 
 // detector implements [Detector].
 type detector struct {
-	mu  sync.Mutex // mod is not safe for concurrent use
 	mod api.Module
 }
 
@@ -65,12 +64,10 @@ func (d *detector) Detect(img image.Image) ([]Face, error) {
 	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
 		return nil, fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
 	}
-
-	d.mu.Lock()
-	defer d.mu.Unlock()
 	if d.mod.IsClosed() {
 		return nil, errors.New("facedetection: detector is closed")
 	}
+
 	faces, err := d.detect(img)
 	if err != nil {
 		// The module may be in an inconsistent state, or hold gigabytes of
@@ -83,8 +80,6 @@ func (d *detector) Detect(img image.Image) ([]Face, error) {
 }
 
 func (d *detector) Close() error {
-	d.mu.Lock()
-	defer d.mu.Unlock()
 	return d.mod.Close(context.Background())
 }
 

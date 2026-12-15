@@ -28,8 +28,8 @@ type Face struct {
 // A Detector detects faces in images. It keeps its memory between calls, which
 // makes it faster than the function [Detect] for many images.
 //
-// A Detector is safe for concurrent use by multiple goroutines, but it runs one
-// call at a time. Use several Detectors to process images in parallel.
+// A Detector is not safe for concurrent use by multiple goroutines. To process
+// images in parallel, use one Detector per goroutine.
 type Detector interface {
 	// Detect is like the function [Detect], but reuses the memory of the
 	// Detector, which grows to what the largest image needs.
@@ -38,8 +38,8 @@ type Detector interface {
 	// used after any other error.
 	Detect(img image.Image) ([]Face, error)
 
-	// Close waits for running calls, and releases the memory of the Detector.
-	// Closing a Detector more than once has no effect.
+	// Close releases the memory of the Detector. Closing a Detector more than
+	// once has no effect.
 	Close() error
 }
 

@@ -104,25 +104,16 @@ func TestDetectBoundsOffset(t *testing.T) {
 	}
 }
 
-func TestConcurrent(t *testing.T) {
-	d := New()
-	defer d.Close()
-	for name, detect := range map[string]func(image.Image) ([]Face, error){
-		"Detect":   Detect,
-		"Detector": d.Detect,
-	} {
-		t.Run(name, func(t *testing.T) {
-			var wg sync.WaitGroup
-			for range 8 {
-				wg.Go(func() {
-					if faces, err := detect(newFace()); err != nil || len(faces) != 1 {
-						t.Errorf("got %+v, %v, want 1 face", faces, err)
-					}
-				})
+func TestDetectConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if faces, err := Detect(newFace()); err != nil || len(faces) != 1 {
+				t.Errorf("got %+v, %v, want 1 face", faces, err)
 			}
-			wg.Wait()
 		})
 	}
+	wg.Wait()
 }
 
 func TestDetectorReuse(t *testing.T) {
