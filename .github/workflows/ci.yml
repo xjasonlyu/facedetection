@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   test:
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,6 +31,7 @@ jobs:
         run: go test -race ./...
 
   wasm:
+    name: WASM
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
