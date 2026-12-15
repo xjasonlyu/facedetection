@@ -30,7 +30,7 @@ jobs:
         with:
           version: '0.17.1'
 
-      - name: Rebuild WASM
+      - name: Build WASM
         run: make -C lib
 
       - name: Verify WASM
