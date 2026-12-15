@@ -32,20 +32,36 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # for paths-filter
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # paths-filter compares pushes with earlier commits
           persist-credentials: false
 
+      # Skip the steps, not the job or workflow, so this required check always reports.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            wasm:
+              - 'lib/**'
+              - '.github/workflows/ci.yml'
+
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        if: steps.filter.outputs.wasm == 'true'
         with:
           version: '0.17.1'
 
       - name: Build WASM
+        if: steps.filter.outputs.wasm == 'true'
         run: make -C lib
 
       - name: Verify WASM
         id: verify
+        if: steps.filter.outputs.wasm == 'true'
         run: |
           git config core.fileMode false
           git add -N lib/libfacedetection.wasm
