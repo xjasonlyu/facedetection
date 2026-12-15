@@ -5,13 +5,12 @@ on:
     paths:
       - 'lib/**'
       - '.github/workflows/wasm.yml'
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: wasm-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -44,10 +43,10 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Report stale WASM on read-only runs
+      - name: Report stale WASM on fork PRs
         if: >-
           steps.upload.outputs.artifact-id &&
-          (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]')
+          github.event.pull_request.head.repo.full_name != github.repository
         run: |
           echo "::error file=lib/facedetection.wasm::Download the rebuilt WASM artifact and commit it to your branch."
           exit 1
