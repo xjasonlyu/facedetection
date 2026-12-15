@@ -15,9 +15,6 @@ import (
 	"testing"
 )
 
-// landmarks are the landmarks of the face drawn by newFace.
-var landmarks = [5]image.Point{{39, 46}, {61, 46}, {50, 60}, {41, 71}, {59, 71}}
-
 // newFace returns a drawing of a face.
 func newFace() *image.Gray {
 	img := image.NewGray(image.Rect(0, 0, 100, 100))
@@ -62,7 +59,7 @@ func readImage(t *testing.T, name string) image.Image {
 }
 
 func TestDetect(t *testing.T) {
-	faces, err := Detect(newFace())
+	faces, err := Detect(readImage(t, "testdata/sample-single.jpg"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,9 +70,10 @@ func TestDetect(t *testing.T) {
 	if f.Score < 0.5 || f.Score > 1 {
 		t.Errorf("Score = %v, want 0.5 to 1", f.Score)
 	}
-	if want := image.Rect(23, 18, 77, 86); !near(f.Rect.Min, want.Min) || !near(f.Rect.Max, want.Max) {
+	if want := image.Rect(168, 160, 272, 303); !near(f.Rect.Min, want.Min) || !near(f.Rect.Max, want.Max) {
 		t.Errorf("Rect = %v, want about %v", f.Rect, want)
 	}
+	landmarks := [5]image.Point{{192, 216}, {243, 213}, {216, 244}, {200, 268}, {243, 264}}
 	for i, want := range landmarks {
 		if got := f.Landmarks[i]; !near(got, want) {
 			t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
@@ -84,7 +82,7 @@ func TestDetect(t *testing.T) {
 }
 
 func TestDetectGroup(t *testing.T) {
-	faces, err := Detect(readImage(t, "testdata/sample.jpg"))
+	faces, err := Detect(readImage(t, "testdata/sample-group.jpg"))
 	if err != nil {
 		t.Fatal(err)
 	}
