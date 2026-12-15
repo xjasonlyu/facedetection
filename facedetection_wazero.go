@@ -38,7 +38,8 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 
 // detector implements [Detector].
 type detector struct {
-	mod api.Module
+	mod                      api.Module
+	malloc, free, facedetect api.Function
 }
 
 // newDetector returns a new detector with its own instance of the module. It
@@ -53,7 +54,12 @@ func newDetector() (Detector, error) {
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
 	}
-	return &detector{mod: mod}, nil
+	return &detector{
+		mod:        mod,
+		malloc:     mod.ExportedFunction("malloc"),
+		free:       mod.ExportedFunction("free"),
+		facedetect: mod.ExportedFunction("facedetect_hw_cnn"),
+	}, nil
 }
 
 func (d *detector) Detect(img image.Image) ([]Face, error) {
@@ -81,15 +87,21 @@ func (d *detector) Close() error {
 // detect calls facedetect_hw_cnn on img. After an error, the module must be
 // closed, which also releases the buffer: it is not safe to call free then.
 func (d *detector) detect(img image.Image) ([]Face, error) {
+	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	size := width * height * 3
 
 	// The buffer holds the result, followed by the pixels.
-	result, err := d.malloc(resultSize + size)
+	res, err := d.malloc.Call(ctx, uint64(resultSize+size))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("malloc: %w", err)
+	}
+	result := uint32(res[0])
+	if result == 0 {
+		return nil, errors.New("malloc: out of memory")
 	}
 	pixels := result + resultSize
+
 	// bgr refers to the memory of the module, so this writes to it directly.
 	bgr, ok := d.mod.Memory().Read(pixels, uint32(size))
 	if !ok {
@@ -97,7 +109,7 @@ func (d *detector) detect(img image.Image) ([]Face, error) {
 	}
 	writeBGR(bgr, img)
 
-	_, err = d.mod.ExportedFunction("facedetect_hw_cnn").Call(context.Background(),
+	_, err = d.facedetect.Call(ctx,
 		uint64(result), uint64(pixels), uint64(width), uint64(height), uint64(width*3))
 	if err != nil {
 		return nil, fmt.Errorf("facedetect_hw_cnn: %w", err)
@@ -112,30 +124,10 @@ func (d *detector) detect(img image.Image) ([]Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := d.free(result); err != nil {
-		return nil, err
+	if _, err := d.free.Call(ctx, uint64(result)); err != nil {
+		return nil, fmt.Errorf("free: %w", err)
 	}
 	return faces, nil
-}
-
-// malloc allocates n bytes in the memory of the module.
-func (d *detector) malloc(n int) (uint32, error) {
-	res, err := d.mod.ExportedFunction("malloc").Call(context.Background(), uint64(n))
-	if err != nil {
-		return 0, fmt.Errorf("malloc: %w", err)
-	}
-	if res[0] == 0 {
-		return 0, errors.New("malloc: out of memory")
-	}
-	return uint32(res[0]), nil
-}
-
-// free frees the memory at ptr, which malloc returned.
-func (d *detector) free(ptr uint32) error {
-	if _, err := d.mod.ExportedFunction("free").Call(context.Background(), uint64(ptr)); err != nil {
-		return fmt.Errorf("free: %w", err)
-	}
-	return nil
 }
 
 // rawFace is the layout of a face in the result buffer.

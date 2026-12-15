@@ -1,6 +1,7 @@
 package facedetection
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/draw"
@@ -114,6 +115,20 @@ func TestDetectConcurrent(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+func TestWriteBGR(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	img.SetRGBA(1, 1, color.RGBA{1, 2, 3, 255})
+	img.SetRGBA(2, 1, color.RGBA{4, 5, 6, 255})
+	img.SetRGBA(1, 2, color.RGBA{7, 8, 9, 255})
+	img.SetRGBA(2, 2, color.RGBA{10, 11, 12, 255})
+
+	got := make([]byte, 12)
+	writeBGR(got, img.SubImage(image.Rect(1, 1, 3, 3)))
+	if want := []byte{3, 2, 1, 6, 5, 4, 9, 8, 7, 12, 11, 10}; !bytes.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
 }
 
 // newTestDetector returns a new detector, which is closed when the test ends.
