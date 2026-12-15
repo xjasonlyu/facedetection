@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// landmarks are those of the face in newFace.
+// landmarks are the landmarks of the face drawn by newFace.
 var landmarks = [5]image.Point{{39, 46}, {61, 46}, {50, 60}, {41, 71}, {59, 71}}
 
 // newFace returns a drawing of a face.
@@ -35,7 +35,7 @@ func newFace() *image.Gray {
 	return img
 }
 
-// near reports whether p is at most 8 pixels away from q in each direction.
+// near reports whether p and q are at most 8 pixels apart in each direction.
 func near(p, q image.Point) bool {
 	d := p.Sub(q)
 	return max(d.X, -d.X, d.Y, -d.Y) <= 8
@@ -131,7 +131,7 @@ func TestWriteBGR(t *testing.T) {
 	}
 }
 
-// newTestDetector returns a new detector, which is closed when the test ends.
+// newTestDetector returns a new detector that is closed when the test ends.
 func newTestDetector(t *testing.T) *detector {
 	t.Helper()
 	d, err := New()
@@ -186,8 +186,7 @@ func TestDetectorAfterError(t *testing.T) {
 		t.Fatalf("got %+v, %v, want 1 face", faces, err)
 	}
 
-	// Corrupt the memory of the module to make the next call fail, which must
-	// close the detector.
+	// Corrupt the module's memory. The next call must fail and close the detector.
 	buf, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
 	for i := range buf {
 		buf[i] = 0xff

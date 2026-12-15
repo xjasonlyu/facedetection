@@ -1,7 +1,8 @@
-// Package facedetection detects faces in images.
+// Package facedetection detects faces in images using [libfacedetection].
 //
-// It runs the libfacedetection library, compiled to WebAssembly and embedded in
-// the package, so it does not need cgo.
+// The library is compiled to WebAssembly and embedded, so cgo is not required.
+//
+// [libfacedetection]: https://github.com/ShiqiYu/libfacedetection
 package facedetection
 
 import (
@@ -12,66 +13,60 @@ import (
 	"math"
 )
 
-// A Face is a face detected in an image.
-//
-// Its coordinates are those of the image, and may be out of its bounds.
+// A Face is a face detected in an image. Its coordinates are in the coordinate
+// space of the image and may lie outside the image bounds.
 type Face struct {
-	// Score is the confidence of the detection, from 0 to 1.
+	// Score is the confidence of the detection, in the range [0, 1].
 	Score float64
 
 	// Rect is the bounding box of the face.
 	Rect image.Rectangle
 
-	// Landmarks are the right eye, left eye, nose tip, right mouth corner and
-	// left mouth corner, in this order. Right and left are the person's own:
-	// the right eye of someone facing the camera is on the left of the image.
+	// Landmarks are the right eye, left eye, nose tip, right mouth corner, and
+	// left mouth corner, in that order. Right and left are the person's own.
 	Landmarks [5]image.Point
 }
 
-// A Detector detects faces in images. It keeps its memory between calls, which
-// makes it faster than the function [Detect] for many images.
+// A Detector detects faces in images. It reuses its memory between calls.
 //
-// A Detector is not safe for concurrent use by multiple goroutines. To process
-// images in parallel, use one Detector per goroutine.
+// A Detector is not safe for concurrent use by multiple goroutines.
+// Use one Detector per goroutine instead.
 type Detector interface {
-	// Detect is like the function [Detect], but reuses the memory of the
-	// Detector, which grows to what the largest image needs.
+	// Detect returns the faces in img. See the function [Detect] for details.
 	//
-	// If the detection fails, for example because img needs too much memory,
-	// Detect closes the Detector, and all later calls return an error. The
-	// caller must then create a new one. Images that are empty, or more than
-	// 32767 pixels wide or high, are also errors, but do not close it.
+	// If img is empty or its width or height exceeds 32767 pixels, Detect
+	// returns an error and the Detector remains usable. After any other error,
+	// the Detector is closed and the caller must create a new one.
 	Detect(img image.Image) ([]Face, error)
 
-	// Close releases the memory of the Detector, which cannot be used anymore.
-	// Closing a Detector more than once has no effect.
+	// Close releases the memory held by the Detector. After Close is called,
+	// Detect returns an error. It is safe to call Close more than once.
 	Close() error
 }
 
-// New returns a new [Detector]. The caller must close it when done, because its
-// memory is not garbage collected.
+// New returns a new [Detector].
+//
+// It is the caller's responsibility to call [Detector.Close] when done.
 //
 // New panics if the embedded WebAssembly module cannot be compiled.
 func New() (Detector, error) {
 	return newDetector()
 }
 
-// Detect returns the faces in img, in descending order of score. If there are
-// none, it returns an empty slice.
+// Detect returns the faces in img in descending order of score. It returns an
+// empty slice if there are none.
 //
-// It returns an error if img is empty, or is more than 32767 pixels wide or
-// high.
+// It returns an error if img is empty, or wider or taller than 32767 pixels.
 //
-// Detect does not scale img down, so large images are slower and take more
-// memory: at its peak, about 200 MB for 640x480 pixels, and up to 5 GB for
-// 4000x3000. Images much larger than 25 megapixels need more than the 4 GB that
-// WebAssembly can address, which is an error.
+// Detect does not scale img, and its time and memory grow with the number of
+// pixels. A 12-megapixel photo can take several gigabytes, and images larger
+// than about 33 megapixels run out of memory and return an error. Callers should
+// scale down large images first.
 //
-// Detect does not filter faces by score either, and often returns some that are
-// doubtful. The caller should ignore those that score too low.
+// The results include faces with scores as low as 0.2, many of which are false
+// positives. Callers should discard those below a threshold of their choice.
 //
-// Detect is safe for concurrent use by multiple goroutines. Each call uses its
-// own memory. To process many images, use a [Detector].
+// Detect is safe for concurrent use by multiple goroutines.
 func Detect(img image.Image) ([]Face, error) {
 	d, err := New()
 	if err != nil {
@@ -81,22 +76,22 @@ func Detect(img image.Image) ([]Face, error) {
 	return d.Detect(img)
 }
 
-// checkImage returns an error if img is empty, or is too large for the 16-bit
-// coordinates of the results.
+// checkImage returns an error if img is empty or too large.
 func checkImage(img image.Image) error {
 	if img == nil || img.Bounds().Empty() {
 		return errors.New("facedetection: empty image")
 	}
+	// The results have 16-bit coordinates.
 	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
 		return fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
 	}
 	return nil
 }
 
-// writeBGR writes the pixels of img to dst in BGR order, without padding between
-// rows. It converts one row at a time, to not need a copy of the whole image.
+// writeBGR writes the pixels of img to dst as tightly packed BGR.
 func writeBGR(dst []byte, img image.Image) {
 	b := img.Bounds()
+	// Convert one row at a time to avoid copying the whole image.
 	row := image.NewRGBA(image.Rect(0, 0, b.Dx(), 1))
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		draw.Draw(row, row.Rect, img, image.Pt(b.Min.X, y), draw.Src)
