@@ -59,9 +59,9 @@ func New() (Detector, error) {
 // It returns an error if img is empty, or wider or taller than 32767 pixels.
 //
 // Detect does not scale img, and its time and memory grow with the number of
-// pixels. A 12-megapixel photo can take several gigabytes, and images larger
-// than about 33 megapixels run out of memory and return an error. Callers should
-// scale down large images first.
+// pixels. A 12-megapixel photo can take several gigabytes, which may crash the
+// process if it runs out of memory. Images larger than about 33 megapixels
+// return an error. Callers should scale down large images first.
 //
 // The results include faces with scores as low as 0.2, many of which are false
 // positives. Callers should discard those below a threshold of their choice.
