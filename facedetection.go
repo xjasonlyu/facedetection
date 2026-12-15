@@ -10,6 +10,7 @@ import (
 	"image"
 	"image/draw"
 	"math"
+	"sync"
 )
 
 // maxSize is the largest supported image width and height, because the
@@ -49,8 +50,51 @@ type Face struct {
 // doubtful ones. Callers should drop those that score too low for their use.
 //
 // Detect is safe for concurrent use. Each call uses its own memory, so callers
-// may want to limit how many run at once.
+// may want to limit how many run at once. To process many images, reuse a
+// [Detector] instead.
 func Detect(img image.Image) ([]Face, error) {
+	d, err := NewDetector()
+	if err != nil {
+		return nil, err
+	}
+	defer d.Close()
+	return d.Detect(img)
+}
+
+// Detector detects faces like [Detect], but keeps its memory between calls,
+// which makes them faster, mostly for small images. Create one with
+// [NewDetector].
+//
+// A Detector is safe for concurrent use, but runs one call at a time. Use
+// several to process images in parallel.
+type Detector struct {
+	mu       sync.Mutex
+	instance *instance // nil if closed, or if the last call failed
+	closed   bool
+}
+
+// NewDetector returns a new Detector. Callers must close it when they are done
+// with it, because its memory is not garbage collected.
+func NewDetector() (*Detector, error) {
+	in, err := newInstance()
+	if err != nil {
+		return nil, fmt.Errorf("facedetection: %w", err)
+	}
+	return &Detector{instance: in}, nil
+}
+
+// Detect returns the faces found in img. The results, errors and limits are
+// those of the function [Detect]. It also returns an error if d is closed.
+//
+// The memory that d keeps is what its largest image needed. After an error, d
+// can still be used.
+func (d *Detector) Detect(img image.Image) ([]Face, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.closed {
+		return nil, errors.New("facedetection: detector is closed")
+	}
 	if img == nil || img.Bounds().Empty() {
 		return nil, errors.New("facedetection: empty image")
 	}
@@ -59,8 +103,19 @@ func Detect(img image.Image) ([]Face, error) {
 		return nil, fmt.Errorf("facedetection: image size %dx%d exceeds %dx%d", b.Dx(), b.Dy(), maxSize, maxSize)
 	}
 
-	faces, err := detect(toBGR(img), b.Dx(), b.Dy())
+	if d.instance == nil {
+		in, err := newInstance()
+		if err != nil {
+			return nil, fmt.Errorf("facedetection: %w", err)
+		}
+		d.instance = in
+	}
+	faces, err := d.instance.detect(toBGR(img), b.Dx(), b.Dy())
 	if err != nil {
+		// The instance is in an unknown state, and may hold gigabytes of memory
+		// if it ran out of it. Drop it, and let the next call create another.
+		d.instance.close()
+		d.instance = nil
 		return nil, fmt.Errorf("facedetection: %w", err)
 	}
 
@@ -73,6 +128,24 @@ func Detect(img image.Image) ([]Face, error) {
 		}
 	}
 	return faces, nil
+}
+
+// Close releases the memory of d, after waiting for any running call. Closing
+// d again does nothing.
+func (d *Detector) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.closed = true
+	if d.instance == nil {
+		return nil
+	}
+	err := d.instance.close()
+	d.instance = nil
+	if err != nil {
+		return fmt.Errorf("facedetection: %w", err)
+	}
+	return nil
 }
 
 // toBGR returns the pixels of img as tightly packed 8-bit BGR.

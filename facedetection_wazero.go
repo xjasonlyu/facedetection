@@ -52,39 +52,52 @@ func initWasm() {
 	wasmRuntime, wasmModule = r, m
 }
 
-// detect runs the detector on a tightly packed BGR image.
-func detect(bgr []byte, width, height int) ([]Face, error) {
+// instance is an instance of the module. It is not safe for concurrent use, and
+// its memory never shrinks. It must be closed, because the runtime refers to it.
+type instance struct {
+	mod api.Module
+}
+
+func newInstance() (*instance, error) {
 	wasmOnce.Do(initWasm)
 	if wasmErr != nil {
 		return nil, wasmErr
 	}
 
-	// An instance is not safe for concurrent use, and its memory never shrinks,
-	// so each call gets its own. Being anonymous lets them coexist. The module is
-	// a reactor: _initialize must run before any other function.
-	ctx := context.Background()
-	mod, err := wasmRuntime.InstantiateModule(ctx, wasmModule, wazero.NewModuleConfig().
+	// Being anonymous lets instances coexist. The module is a reactor:
+	// _initialize must run before any other function.
+	mod, err := wasmRuntime.InstantiateModule(context.Background(), wasmModule, wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize"))
 	if err != nil {
 		return nil, fmt.Errorf("instantiate module: %w", err)
 	}
-	// This releases all of the instance's memory, so nothing needs to be freed.
-	defer mod.Close(ctx)
+	return &instance{mod: mod}, nil
+}
 
-	result, err := malloc(ctx, mod, resultSize)
+// close releases all of the memory of the instance.
+func (in *instance) close() error {
+	return in.mod.Close(context.Background())
+}
+
+// detect runs the detector on a tightly packed BGR image.
+//
+// The instance must be closed after an error. That also releases the buffers,
+// which are only freed on success: free is not safe to call after a trap.
+func (in *instance) detect(bgr []byte, width, height int) ([]Face, error) {
+	result, err := in.malloc(resultSize)
 	if err != nil {
 		return nil, err
 	}
-	pixels, err := malloc(ctx, mod, len(bgr))
+	pixels, err := in.malloc(len(bgr))
 	if err != nil {
 		return nil, err
 	}
-	if !mod.Memory().Write(pixels, bgr) {
+	if !in.mod.Memory().Write(pixels, bgr) {
 		return nil, errors.New("write image: out of memory bounds")
 	}
 
-	_, err = mod.ExportedFunction("facedetect_hw_cnn").Call(ctx,
+	_, err = in.mod.ExportedFunction("facedetect_hw_cnn").Call(context.Background(),
 		api.EncodeU32(result),
 		api.EncodeU32(pixels),
 		api.EncodeI32(int32(width)),
@@ -94,17 +107,28 @@ func detect(bgr []byte, width, height int) ([]Face, error) {
 		return nil, fmt.Errorf("detect faces: %w", err)
 	}
 
-	// buf is a view of the instance's memory, only valid until it is closed.
-	buf, ok := mod.Memory().Read(result, resultSize)
+	// buf is a view of the instance's memory, so parse it before freeing.
+	buf, ok := in.mod.Memory().Read(result, resultSize)
 	if !ok {
 		return nil, errors.New("read result: out of memory bounds")
 	}
-	return parseFaces(buf)
+	faces, err := parseFaces(buf)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := in.free(pixels); err != nil {
+		return nil, err
+	}
+	if err := in.free(result); err != nil {
+		return nil, err
+	}
+	return faces, nil
 }
 
-// malloc allocates size bytes in the memory of mod.
-func malloc(ctx context.Context, mod api.Module, size int) (uint32, error) {
-	res, err := mod.ExportedFunction("malloc").Call(ctx, api.EncodeU32(uint32(size)))
+// malloc allocates size bytes in the memory of the instance.
+func (in *instance) malloc(size int) (uint32, error) {
+	res, err := in.mod.ExportedFunction("malloc").Call(context.Background(), api.EncodeU32(uint32(size)))
 	if err != nil {
 		return 0, fmt.Errorf("allocate %d bytes: %w", size, err)
 	}
@@ -113,6 +137,14 @@ func malloc(ctx context.Context, mod api.Module, size int) (uint32, error) {
 		return 0, fmt.Errorf("allocate %d bytes: out of memory", size)
 	}
 	return ptr, nil
+}
+
+// free releases memory allocated by malloc.
+func (in *instance) free(ptr uint32) error {
+	if _, err := in.mod.ExportedFunction("free").Call(context.Background(), api.EncodeU32(ptr)); err != nil {
+		return fmt.Errorf("free memory: %w", err)
+	}
+	return nil
 }
 
 // parseFaces decodes the result buffer. The faces do not refer to buf.

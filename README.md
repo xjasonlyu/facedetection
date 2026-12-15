@@ -51,4 +51,21 @@ func main() {
 }
 ```
 
+To process many images, such as the frames of a video, reuse a `Detector`. It keeps its memory between calls, so it must be closed:
+
+```go
+d, err := facedetection.NewDetector()
+if err != nil {
+	log.Fatal(err)
+}
+defer d.Close()
+
+for _, img := range images {
+	faces, err := d.Detect(img)
+	// ...
+}
+```
+
+Both are safe for concurrent use, but a `Detector` runs one call at a time. Use several to process images in parallel.
+
 Images are not scaled down either. Large ones are slow and take a lot of memory (about 2 GB at 12 megapixels), so scale them down first.
