@@ -36,7 +36,6 @@ jobs:
       - name: Verify WASM
         id: verify
         run: |
-          # Compare only the contents, not the executable bit.
           git config core.fileMode false
           git add -N lib/facedetection.wasm
           if ! git diff --exit-code --stat -- lib/facedetection.wasm; then
