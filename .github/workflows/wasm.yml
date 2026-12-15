@@ -33,17 +33,17 @@ jobs:
       - name: Rebuild WASM
         run: make -C lib
 
-      - name: Compare with the checked-in WASM
-        id: compare
+      - name: Verify WASM
+        id: verify
         run: |
           git add -N lib/facedetection.wasm
           if ! git diff --exit-code --stat -- lib/facedetection.wasm; then
-            echo "::error::Stale WASM. Run 'make -C lib' and commit the result."
+            echo "::error::Stale WASM. Run 'make -C lib' with CI's Zig version."
             exit 1
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && steps.compare.conclusion == 'failure'
+        if: failure() && steps.verify.conclusion == 'failure'
         with:
           path: lib/facedetection.wasm
           archive: false
