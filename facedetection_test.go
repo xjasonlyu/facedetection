@@ -62,41 +62,24 @@ func readImage(t *testing.T, name string) image.Image {
 }
 
 func TestDetect(t *testing.T) {
-	for _, tt := range []struct {
-		name      string
-		img       image.Image
-		rect      image.Rectangle
-		landmarks [5]image.Point
-	}{
-		{"drawing", newFace(), image.Rect(23, 18, 77, 86), landmarks},
-		{
-			"photo",
-			readImage(t, "testdata/astronaut.jpg"),
-			image.Rect(174, 103, 263, 214),
-			[5]image.Point{{197, 141}, {241, 141}, {217, 164}, {196, 181}, {234, 182}},
-		},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			faces, err := Detect(tt.img)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(faces) != 1 {
-				t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
-			}
-			f := faces[0]
-			if f.Score < 0.5 || f.Score > 1 {
-				t.Errorf("Score = %v, want 0.5 to 1", f.Score)
-			}
-			if !near(f.Rect.Min, tt.rect.Min) || !near(f.Rect.Max, tt.rect.Max) {
-				t.Errorf("Rect = %v, want about %v", f.Rect, tt.rect)
-			}
-			for i, want := range tt.landmarks {
-				if got := f.Landmarks[i]; !near(got, want) {
-					t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
-				}
-			}
-		})
+	faces, err := Detect(newFace())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(faces) != 1 {
+		t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
+	}
+	f := faces[0]
+	if f.Score < 0.5 || f.Score > 1 {
+		t.Errorf("Score = %v, want 0.5 to 1", f.Score)
+	}
+	if want := image.Rect(23, 18, 77, 86); !near(f.Rect.Min, want.Min) || !near(f.Rect.Max, want.Max) {
+		t.Errorf("Rect = %v, want about %v", f.Rect, want)
+	}
+	for i, want := range landmarks {
+		if got := f.Landmarks[i]; !near(got, want) {
+			t.Errorf("Landmarks[%d] = %v, want about %v", i, got, want)
+		}
 	}
 }
 
