@@ -72,12 +72,11 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 	}
 
 	defer func() {
-		// The methods of img can panic, for example if its pixels are truncated.
+		// Reading a malformed img can panic.
 		if r := recover(); r != nil {
 			err = fmt.Errorf("facedetection: panic: %v", r)
 		}
-		// The module may be in an inconsistent state or hold gigabytes of
-		// memory, so do not reuse it.
+		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
 			d.Close()
 		}
