@@ -5,15 +5,18 @@ HWY_REPO = https://github.com/google/highway
 HWY_COMMIT = ac0d5d297b13ab1b89f48484fc7911082d76a93f
 
 BUILD = build
-FDT_SRC = $(BUILD)/libfacedetection-$(FDT_COMMIT)
-HWY_SRC = $(BUILD)/highway-$(HWY_COMMIT)
+WASM = $(BUILD)/facedetection.wasm
+
+FDT = $(BUILD)/libfacedetection-$(FDT_COMMIT)
+HWY = $(BUILD)/highway-$(HWY_COMMIT)
 
 CXX = zig c++
+GIT_CLONE = git -c advice.detachedHead=false clone -q --depth 1
 
 SOURCES = \
 	cxa_thread_atexit.cpp \
-	$(FDT_SRC)/src/facedetectcnn-data.cpp \
-	$(FDT_SRC)/highway/src/*.cpp
+	$(FDT)/src/facedetectcnn-data.cpp \
+	$(FDT)/highway/src/*.cpp
 
 CXXFLAGS = \
 	--target=wasm32-wasi \
@@ -21,10 +24,10 @@ CXXFLAGS = \
 	-O3 \
 	-msimd128 \
 	-fno-exceptions \
-	-I $(FDT_SRC)/src \
-	-I $(FDT_SRC)/highway/include \
-	-I $(FDT_SRC)/highway/src \
-	-I $(HWY_SRC)
+	-I $(FDT)/src \
+	-I $(FDT)/highway/include \
+	-I $(FDT)/highway/src \
+	-I $(HWY)
 
 LDFLAGS = \
 	-mexec-model=reactor \
@@ -37,23 +40,19 @@ LDFLAGS = \
 
 all: facedetection.wasm.gz
 
-$(FDT_SRC):
-	$(call fetch,$@,$(FDT_REPO),$(FDT_COMMIT))
+$(FDT):
+	$(GIT_CLONE) --revision=$(FDT_COMMIT) $(FDT_REPO) $@
 
-$(HWY_SRC):
-	$(call fetch,$@,$(HWY_REPO),$(HWY_COMMIT))
+$(HWY):
+	$(GIT_CLONE) --revision=$(HWY_COMMIT) $(HWY_REPO) $@
 
-$(BUILD)/facedetection.wasm: $(FDT_SRC) $(HWY_SRC)
+$(WASM): $(FDT) $(HWY)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(SOURCES)
 
-facedetection.wasm.gz: $(BUILD)/facedetection.wasm
+facedetection.wasm.gz: $(WASM)
 	gzip -9 -n -c $< > $@
 
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all clean $(BUILD)/facedetection.wasm
-
-define fetch
-	git -c advice.detachedHead=false clone -q --depth 1 --revision=$(3) $(2) $(1)
-endef
+.PHONY: all clean $(WASM)
