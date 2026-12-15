@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"math"
 	"sync"
 
 	"github.com/tetratelabs/wazero"
@@ -15,14 +14,14 @@ import (
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
+//go:embed lib/libfacedetection.wasm
+var wasmBinary []byte
+
 // These are defined in facedetect_hw.h.
 const (
 	resultSize = 0x9000 // size of the result buffer
 	maxFaces   = 1024   // maximum number of faces in it
 )
-
-//go:embed lib/facedetection.wasm
-var wasmBinary []byte
 
 // loadWasm returns the runtime and the compiled module, which all detectors
 // share. They are created on first use, and never closed.
@@ -37,32 +36,29 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	return r, m
 })
 
-// newModule returns a new instance of the module. It must be closed, because
-// the runtime keeps a reference to it.
-func newModule() api.Module {
-	r, m := loadWasm()
-	// Without a name, there can be many instances. The module is a WASI reactor,
-	// so _initialize must run before any other function.
-	config := wazero.NewModuleConfig().WithName("").WithStartFunctions("_initialize")
-	mod, err := r.InstantiateModule(context.Background(), m, config)
-	if err != nil {
-		panic("facedetection: " + err.Error())
-	}
-	return mod
-}
-
 // detector implements [Detector].
 type detector struct {
 	mod api.Module
 }
 
-func (d *detector) Detect(img image.Image) ([]Face, error) {
-	if img == nil || img.Bounds().Empty() {
-		return nil, errors.New("facedetection: empty image")
+// newDetector returns a new detector with its own instance of the module. It
+// must be closed, because the runtime keeps a reference to the instance.
+func newDetector() (Detector, error) {
+	r, m := loadWasm()
+	ctx := context.Background()
+	config := wazero.NewModuleConfig().
+		WithName("").
+		WithStartFunctions("_initialize")
+	mod, err := r.InstantiateModule(ctx, m, config)
+	if err != nil {
+		return nil, fmt.Errorf("facedetection: %w", err)
 	}
-	// The results are 16-bit integers.
-	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
-		return nil, fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
+	return &detector{mod: mod}, nil
+}
+
+func (d *detector) Detect(img image.Image) ([]Face, error) {
+	if err := checkImage(img); err != nil {
+		return nil, err
 	}
 	if d.mod.IsClosed() {
 		return nil, errors.New("facedetection: detector is closed")
@@ -71,9 +67,8 @@ func (d *detector) Detect(img image.Image) ([]Face, error) {
 	faces, err := d.detect(img)
 	if err != nil {
 		// The module may be in an inconsistent state, or hold gigabytes of
-		// memory if it ran out of it, so replace it.
-		d.mod.Close(context.Background())
-		d.mod = newModule()
+		// memory if it ran out of it, so do not use it again.
+		d.Close()
 		return nil, fmt.Errorf("facedetection: %w", err)
 	}
 	return faces, nil

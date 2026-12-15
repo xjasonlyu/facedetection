@@ -5,8 +5,11 @@
 package facedetection
 
 import (
+	"errors"
+	"fmt"
 	"image"
 	"image/draw"
+	"math"
 )
 
 // A Face is a face detected in an image.
@@ -34,21 +37,23 @@ type Detector interface {
 	// Detect is like the function [Detect], but reuses the memory of the
 	// Detector, which grows to what the largest image needs.
 	//
-	// It returns an error if the Detector is closed. The Detector can still be
-	// used after any other error.
+	// If the detection fails, for example because img needs too much memory,
+	// Detect closes the Detector, and all later calls return an error. The
+	// caller must then create a new one. Images that are empty, or more than
+	// 32767 pixels wide or high, are also errors, but do not close it.
 	Detect(img image.Image) ([]Face, error)
 
-	// Close releases the memory of the Detector. Closing a Detector more than
-	// once has no effect.
+	// Close releases the memory of the Detector, which cannot be used anymore.
+	// Closing a Detector more than once has no effect.
 	Close() error
 }
 
 // New returns a new [Detector]. The caller must close it when done, because its
 // memory is not garbage collected.
 //
-// New panics if the embedded WebAssembly module cannot be loaded.
-func New() Detector {
-	return &detector{mod: newModule()}
+// New panics if the embedded WebAssembly module cannot be compiled.
+func New() (Detector, error) {
+	return newDetector()
 }
 
 // Detect returns the faces in img, in descending order of score. If there are
@@ -68,9 +73,24 @@ func New() Detector {
 // Detect is safe for concurrent use by multiple goroutines. Each call uses its
 // own memory. To process many images, use a [Detector].
 func Detect(img image.Image) ([]Face, error) {
-	d := New()
+	d, err := New()
+	if err != nil {
+		return nil, err
+	}
 	defer d.Close()
 	return d.Detect(img)
+}
+
+// checkImage returns an error if img is empty, or is too large for the 16-bit
+// coordinates of the results.
+func checkImage(img image.Image) error {
+	if img == nil || img.Bounds().Empty() {
+		return errors.New("facedetection: empty image")
+	}
+	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
+		return fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
+	}
+	return nil
 }
 
 // toBGR returns the pixels of img in BGR order, without padding between rows.

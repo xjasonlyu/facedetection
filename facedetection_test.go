@@ -116,9 +116,19 @@ func TestDetectConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
+// newTestDetector returns a new detector, which is closed when the test ends.
+func newTestDetector(t *testing.T) *detector {
+	t.Helper()
+	d, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	return d.(*detector)
+}
+
 func TestDetectorReuse(t *testing.T) {
-	d := New().(*detector)
-	defer d.Close()
+	d := newTestDetector(t)
 
 	// Images must not affect the results of the next ones, whatever their size.
 	// The memory must stop growing after a few rounds.
@@ -151,10 +161,18 @@ func TestDetectorReuse(t *testing.T) {
 }
 
 func TestDetectorAfterError(t *testing.T) {
-	d := New().(*detector)
-	defer d.Close()
+	d := newTestDetector(t)
 
-	// Corrupt the memory of the module to make the next call fail.
+	// An invalid image must not close the detector.
+	if faces, err := d.Detect(nil); err == nil {
+		t.Fatalf("got %+v, want an error", faces)
+	}
+	if faces, err := d.Detect(newFace()); err != nil || len(faces) != 1 {
+		t.Fatalf("got %+v, %v, want 1 face", faces, err)
+	}
+
+	// Corrupt the memory of the module to make the next call fail, which must
+	// close the detector.
 	buf, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
 	for i := range buf {
 		buf[i] = 0xff
@@ -162,14 +180,16 @@ func TestDetectorAfterError(t *testing.T) {
 	if faces, err := d.Detect(newFace()); err == nil {
 		t.Fatalf("got %+v, want an error", faces)
 	}
-
-	if faces, err := d.Detect(newFace()); err != nil || len(faces) != 1 {
-		t.Errorf("got %+v, %v, want 1 face", faces, err)
+	if !d.mod.IsClosed() {
+		t.Error("the detector is not closed")
+	}
+	if faces, err := d.Detect(newFace()); err == nil {
+		t.Errorf("got %+v, want an error", faces)
 	}
 }
 
 func TestDetectorClose(t *testing.T) {
-	d := New()
+	d := newTestDetector(t)
 	for range 2 {
 		if err := d.Close(); err != nil {
 			t.Fatal(err)
