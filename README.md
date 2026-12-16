@@ -48,6 +48,10 @@ for _, img := range images {
 }
 ```
 
+## Performance
+
+Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code. On other architectures it falls back to an interpreter, so detection still works but is much slower.
+
 ## Author
 
 - Jason Lyu ([@xjasonlyu](https://github.com/xjasonlyu))
