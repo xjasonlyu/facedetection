@@ -23,6 +23,7 @@ CXXFLAGS = \
 	-std=c++17 \
 	-O3 \
 	-msimd128 \
+	-DHWY_WANT_WASM2 \
 	-fno-exceptions \
 	-I $(FDT)/src \
 	-I $(FDT)/highway/include \
