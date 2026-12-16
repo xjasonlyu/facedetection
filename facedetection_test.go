@@ -11,6 +11,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"sort"
 	"sync"
 	"testing"
 )
@@ -49,6 +50,16 @@ func newTestDetector(t *testing.T) *detector {
 	}
 	t.Cleanup(func() { d.Close() })
 	return d.(*detector)
+}
+
+const pageSize = 1 << 16 // size of a Wasm memory page
+
+// memoryPages returns the size of the memory of d in pages.
+func memoryPages(d *detector) int {
+	return sort.Search(1<<16, func(n int) bool {
+		_, ok := d.mod.read(uint32(n)*pageSize, 1)
+		return !ok
+	})
 }
 
 // near reports whether p and q are at most 8 pixels apart.
@@ -209,7 +220,7 @@ func TestDetectorMemory(t *testing.T) {
 		image.NewGray(image.Rect(0, 0, 100, 100)),
 		image.NewGray(image.Rect(0, 0, 400, 300)),
 	}
-	detect := func(rounds int) (size uint32) {
+	detect := func(rounds int) (pages int) {
 		for range rounds {
 			for _, img := range images {
 				if _, err := d.Detect(img); err != nil {
@@ -217,12 +228,12 @@ func TestDetectorMemory(t *testing.T) {
 				}
 			}
 		}
-		return d.mod.Memory().Size()
+		return memoryPages(d)
 	}
 
 	before := detect(5)
 	if after := detect(20); after != before {
-		t.Errorf("memory grew from %d to %d bytes", before, after)
+		t.Errorf("memory grew from %d to %d pages", before, after)
 	}
 }
 
@@ -252,14 +263,17 @@ func TestDetectorTrap(t *testing.T) {
 	}
 
 	// Corrupt the memory of the module to make the next call fail.
-	mem, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
+	mem, ok := d.mod.read(0, uint32(memoryPages(d))*pageSize)
+	if !ok {
+		t.Fatal("cannot read the memory")
+	}
 	for i := range mem {
 		mem[i] = 0xff
 	}
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
+	if !d.mod.closed() {
 		t.Error("the detector is not closed")
 	}
 }
@@ -272,7 +286,7 @@ func TestDetectorPanic(t *testing.T) {
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
+	if !d.mod.closed() {
 		t.Error("the detector is not closed")
 	}
 }

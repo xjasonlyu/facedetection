@@ -1,6 +1,8 @@
 // Package facedetection detects faces in images using [libfacedetection].
 //
 // The library is compiled to WebAssembly and embedded, so cgo is not required.
+// It runs on wazero, or as generated Go code on platforms that wazero has no
+// compiler for. The wasm2go build tag selects the generated code everywhere.
 //
 // [libfacedetection]: https://github.com/ShiqiYu/libfacedetection
 package facedetection

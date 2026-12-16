@@ -1,3 +1,6 @@
 profile: cover.out
+exclude:
+  paths:
+    - ^internal/libfacedetection/
 threshold:
   total: 85

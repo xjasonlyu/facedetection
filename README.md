@@ -14,6 +14,14 @@ Based on [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compile
 go get -u github.com/xjasonlyu/facedetection
 ```
 
+## Build tags
+
+On platforms that wazero has no compiler for, such as `386`, `riscv64`, and iOS, the library uses Go code generated from the Wasm module by [wasm2go](https://github.com/ncruces/wasm2go) instead, because the wazero interpreter is much slower.
+
+* `wasm2go` - use the generated code on all platforms
+
+The results are the same, but detection is slower than with the wazero compiler.
+
 ## API
 
 Use `Detect` to find the faces in an image. Each face comes with a confidence score, a bounding box, and five facial landmarks.
@@ -58,4 +66,4 @@ Copyright © 2026 Jason Lyu
 
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
-The embedded Wasm module includes third-party code under its own licenses. See [libfacedetection](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway).
+The embedded Wasm module and the Go code generated from it include third-party code under its own licenses. See [libfacedetection](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway).
