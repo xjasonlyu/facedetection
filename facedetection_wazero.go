@@ -26,7 +26,10 @@ const (
 // share. They are created on first use and never closed.
 var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	ctx := context.Background()
-	r := wazero.NewRuntime(ctx)
+	// The module has no debug info, but wazero generates slower code if support
+	// for it is left on.
+	config := wazero.NewRuntimeConfig().WithDebugInfoEnabled(false)
+	r := wazero.NewRuntimeWithConfig(ctx, config)
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
 		panic("facedetection: " + err.Error())
