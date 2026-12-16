@@ -14,7 +14,7 @@ CXX = zig c++
 GIT_CLONE = git -c advice.detachedHead=false clone -q --depth 1
 
 SOURCES = \
-	cxa_thread_atexit.cpp \
+	libcxx_patch.cpp \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
