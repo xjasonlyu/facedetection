@@ -84,9 +84,9 @@ jobs:
         if: steps.filter.outputs.wasm == 'true'
         run: |
           git config core.fileMode false
-          files="lib/libfacedetection.wasm internal/libfacedetection/libfacedetection.go"
-          git add -N $files
-          if ! git diff --exit-code --stat -- $files; then
+          files=(lib/libfacedetection.wasm internal/libfacedetection/libfacedetection.go)
+          git add -N "${files[@]}"
+          if ! git diff --exit-code --stat -- "${files[@]}"; then
             msg="The Wasm module or the Go code generated from it does not match its sources."
             msg+=" Run 'make -C lib' with the Zig version set in ci.yml,"
             msg+=" or download the artifact from this run, and commit the files."
