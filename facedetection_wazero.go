@@ -11,7 +11,6 @@ import (
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
 //go:embed lib/libfacedetection.wasm
@@ -28,7 +27,6 @@ const (
 var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	ctx := context.Background()
 	r := wazero.NewRuntime(ctx)
-	wasi_snapshot_preview1.MustInstantiate(ctx, r)
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
 		panic("facedetection: " + err.Error())
