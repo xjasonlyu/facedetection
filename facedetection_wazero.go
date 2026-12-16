@@ -37,6 +37,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 
 // detector implements [Detector].
 type detector struct {
+	mu                       sync.Mutex
 	mod                      api.Module
 	malloc, free, facedetect api.Function
 }
@@ -66,6 +67,9 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 	if err := checkImage(img); err != nil {
 		return nil, err
 	}
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	if d.mod.IsClosed() {
 		return nil, errors.New("facedetection: detector is closed")
 	}
@@ -77,7 +81,7 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 		}
 		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
-			d.Close()
+			d.close()
 		}
 	}()
 
@@ -88,6 +92,12 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 }
 
 func (d *detector) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.close()
+}
+
+func (d *detector) close() error {
 	return d.mod.Close(context.Background())
 }
 
