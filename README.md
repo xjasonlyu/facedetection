@@ -48,6 +48,18 @@ for _, img := range images {
 }
 ```
 
+## Benchmark
+
+This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go, for a 640x480 image on an Apple M5.
+
+| | libfacedetection | facedetection | pigo |
+|---|---:|---:|---:|
+| 1 thread | 10.31 ms / 97 FPS | 32.80 ms / 30 FPS | 48.05 ms / 21 FPS |
+| 10 threads | 525 FPS | 172 FPS | 132 FPS |
+| Peak memory, 1 thread | 53 MiB | 294 MiB | 33 MiB |
+
+See [benchmark](benchmark) for other image sizes and how to run it yourself.
+
 ## Author
 
 - Jason Lyu ([@xjasonlyu](https://github.com/xjasonlyu))
