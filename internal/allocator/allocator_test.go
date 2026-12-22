@@ -3,7 +3,9 @@ package allocator
 import "testing"
 
 func TestAllocate(t *testing.T) {
-	newReservedMemory(t, page) // skips the test if not supported
+	if vmem == nil {
+		t.Skip("not supported on this platform")
+	}
 	mem := allocate(0, page)
 	defer mem.Free()
 	if _, ok := mem.(*reservedMemory); !ok {

@@ -1,6 +1,7 @@
 package allocator
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/tetratelabs/wazero/experimental"
@@ -9,14 +10,17 @@ import (
 const page = 1 << 16 // size of a Wasm page
 
 // newReservedMemory returns a memory of up to max bytes, and skips the test if
-// the platform cannot reserve address space.
+// the platform does not support it.
 func newReservedMemory(t *testing.T, max int) *reservedMemory {
 	t.Helper()
-	buf, err := reserve(max)
-	if err != nil {
-		t.Skip("cannot reserve address space:", err)
+	if vmem == nil {
+		t.Skip("not supported on this platform")
 	}
-	m := &reservedMemory{buf: buf[:0]}
+	buf, err := vmem.reserve(max)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &reservedMemory{vmem: vmem, buf: buf[:0]}
 	t.Cleanup(m.Free)
 	return m
 }
@@ -60,14 +64,22 @@ func TestReservedMemory(t *testing.T) {
 	mem.Free() // must be safe to call again
 }
 
+// failingCommit is a [virtualMemory] that cannot make memory accessible.
+type failingCommit struct{ virtualMemory }
+
+func (failingCommit) commit([]byte) error { return errors.New("out of memory") }
+
 func TestReservedMemoryCommitError(t *testing.T) {
-	// Only whole pages can be made accessible, so an unaligned address fails.
-	mem := reservedMemory{buf: newReservedMemory(t, 2*page).buf[1:1]}
-	if buf := mem.Reallocate(page); buf != nil {
+	mem := newReservedMemory(t, 2*page)
+	mem.Reallocate(page)
+
+	mem.vmem = failingCommit{mem.vmem}
+	if buf := mem.Reallocate(2 * page); buf != nil {
 		t.Errorf("got %d bytes, want nil", len(buf))
 	}
-	if len(mem.buf) != 0 {
-		t.Errorf("the memory grew to %d bytes", len(mem.buf))
+	// The memory must stay usable at its old size.
+	if buf := mem.Reallocate(page); len(buf) != page {
+		t.Errorf("got %d bytes, want %d", len(buf), page)
 	}
 }
 

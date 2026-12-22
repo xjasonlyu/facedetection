@@ -10,6 +10,8 @@ var (
 // reservedMemory is a memory outside the Go heap. It grows in place, so its
 // content is never copied, and the system only provides the pages that are used.
 type reservedMemory struct {
+	vmem virtualMemory
+
 	// buf has the accessible part as its length, and the reserved address
 	// space as its capacity.
 	buf []byte
@@ -22,7 +24,7 @@ func (m *reservedMemory) Reallocate(size uint64) []byte {
 		return nil
 	}
 	if n := uint64(len(m.buf)); size > n {
-		if err := commit(m.buf[n:size]); err != nil {
+		if err := m.vmem.commit(m.buf[n:size]); err != nil {
 			return nil
 		}
 		m.buf = m.buf[:size]
@@ -32,7 +34,7 @@ func (m *reservedMemory) Reallocate(size uint64) []byte {
 
 func (m *reservedMemory) Free() {
 	if m.buf != nil {
-		_ = release(m.buf[:cap(m.buf)])
+		_ = m.vmem.release(m.buf[:cap(m.buf)])
 		m.buf = nil
 	}
 }
