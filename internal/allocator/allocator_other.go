@@ -2,7 +2,11 @@
 
 package allocator
 
-import "github.com/tetratelabs/wazero/experimental"
+import "errors"
 
-// allocate returns a memory on the Go heap.
-func allocate(_, _ uint64) experimental.LinearMemory { return new(heapMemory) }
+// reserve always fails, so commit and release are never called.
+func reserve(int) ([]byte, error) { return nil, errors.ErrUnsupported }
+
+func commit([]byte) error { return errors.ErrUnsupported }
+
+func release([]byte) error { return errors.ErrUnsupported }
