@@ -46,7 +46,9 @@ type Detector interface {
 
 // New returns a new [Detector].
 //
-// It is the caller's responsibility to call [Detector.Close] when done.
+// It is the caller's responsibility to call [Detector.Close] when done. On most
+// 64-bit platforms, the memory of a Detector is not on the Go heap, so it does
+// not count towards GOMEMLIMIT or appear in heap profiles.
 //
 // New panics if the embedded WebAssembly module cannot be compiled.
 func New() (Detector, error) {
@@ -59,10 +61,10 @@ func New() (Detector, error) {
 // It returns an error if img is empty, or wider or taller than 32767 pixels.
 //
 // Detect does not scale img, and its time and memory grow with the number of
-// pixels. A 12-megapixel photo can take over a gigabyte, or several on Windows
-// and 32-bit platforms, which may crash the process if it runs out of memory.
-// Images larger than about 33 megapixels return an error. Callers should scale
-// down large images first.
+// pixels. A 12-megapixel photo can take over a gigabyte, or several where the
+// memory is on the Go heap, such as on Windows and 32-bit platforms. This may
+// crash the process if it runs out of memory. Images larger than about 33
+// megapixels return an error. Callers should scale down large images first.
 //
 // The results include faces with scores as low as 0.2, many of which are false
 // positives. Callers should discard those below a threshold of their choice.
