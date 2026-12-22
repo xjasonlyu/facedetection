@@ -2,7 +2,10 @@ package allocator
 
 import "github.com/tetratelabs/wazero/experimental"
 
-var _ experimental.LinearMemory = (*reservedMemory)(nil)
+var (
+	_ experimental.LinearMemory = (*reservedMemory)(nil)
+	_ experimental.LinearMemory = (*heapMemory)(nil)
+)
 
 // reservedMemory is a memory outside the Go heap. It grows in place, so its
 // content is never copied, and the system only provides the pages that are used.
@@ -33,3 +36,18 @@ func (m *reservedMemory) Free() {
 		m.buf = nil
 	}
 }
+
+// heapMemory is a memory on the Go heap. It is used where address space cannot
+// be reserved, and is copied as it grows, like the default memory of wazero.
+type heapMemory struct {
+	buf []byte
+}
+
+func (m *heapMemory) Reallocate(size uint64) []byte {
+	if n := uint64(len(m.buf)); size > n {
+		m.buf = append(m.buf, make([]byte, size-n)...)
+	}
+	return m.buf[:size]
+}
+
+func (m *heapMemory) Free() { m.buf = nil }
