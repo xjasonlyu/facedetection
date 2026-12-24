@@ -14,13 +14,15 @@ import (
 )
 
 var (
-	// ErrClosed is returned by [Detector.Detect] after [Detector.Close] has been called.
+	// ErrClosed is returned by [Detector.Detect] if the Detector is closed or was
+	// not created by [New].
 	ErrClosed = errors.New("facedetection: detector is closed")
 
 	// ErrEmptyImage is returned when the input image is nil or has empty bounds.
 	ErrEmptyImage = errors.New("facedetection: empty image")
 
-	// ErrImageTooLarge is returned when the input image is wider or taller than 32767 pixels.
+	// ErrImageTooLarge is returned when the input image is wider or taller than
+	// 32767 pixels, or has more than about 33 megapixels.
 	ErrImageTooLarge = errors.New("facedetection: image too large")
 )
 
@@ -42,13 +44,13 @@ type Face struct {
 // empty slice if there are none.
 //
 // It returns [ErrEmptyImage] if img is nil or empty, or [ErrImageTooLarge] if
-// its width or height exceeds 32767 pixels.
+// its width or height exceeds 32767 pixels or it has more than about 33
+// megapixels.
 //
 // Detect does not scale img, and its time and memory grow with the number of
 // pixels. A 12-megapixel photo can take over a gigabyte, or several where the
 // memory is on the Go heap, such as on 32-bit platforms. This may crash the
-// process if it runs out of memory. Images larger than about 33 megapixels
-// return an error. Callers should scale down large images first.
+// process if it runs out of memory. Callers should scale down large images first.
 //
 // The results include faces with scores as low as 0.2, many of which are false
 // positives. Callers should discard those below a threshold of their choice.
@@ -66,13 +68,24 @@ func Detect(img image.Image) ([]Face, error) {
 	return d.Detect(img)
 }
 
+// maxAlignedPixels is the number of pixels, with both sides aligned by
+// alignSide, at which the module fails to allocate memory.
+const maxAlignedPixels = 1 << 25
+
+// alignSide rounds n up to a multiple of 32, as the module does.
+func alignSide(n int) int {
+	return (n + 31) &^ 31
+}
+
 // checkImage returns an error if img is empty or too large.
 func checkImage(img image.Image) error {
 	if img == nil || img.Bounds().Empty() {
 		return ErrEmptyImage
 	}
+	size := img.Bounds().Size()
 	// The results have 16-bit coordinates.
-	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
+	if size.X > math.MaxInt16 || size.Y > math.MaxInt16 ||
+		alignSide(size.X)*alignSide(size.Y) >= maxAlignedPixels {
 		return fmt.Errorf("%w: %dx%d", ErrImageTooLarge, size.X, size.Y)
 	}
 	return nil

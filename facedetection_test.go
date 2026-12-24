@@ -145,6 +145,7 @@ func TestDetectImageSize(t *testing.T) {
 		{"tallest", image.NewGray(image.Rect(0, 0, 1, 32767)), nil},
 		{"too wide", image.NewGray(image.Rect(0, 0, 32768, 1)), ErrImageTooLarge},
 		{"too tall", image.NewGray(image.Rect(0, 0, 1, 32768)), ErrImageTooLarge},
+		{"too many pixels", image.NewGray(image.Rect(0, 0, 8192, 4065)), ErrImageTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -300,8 +301,10 @@ func TestDetectorClose(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Detect(readImage(t, "testdata/astronaut.jpg")); !errors.Is(err, ErrClosed) {
-		t.Errorf("Detect after Close error = %v, want %v", err, ErrClosed)
+	for _, img := range []image.Image{readImage(t, "testdata/astronaut.jpg"), nil} {
+		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+			t.Errorf("Detect after Close error = %v, want %v", err, ErrClosed)
+		}
 	}
 }
 

@@ -80,19 +80,17 @@ func New() (*Detector, error) {
 
 // Detect returns the faces in img. See the function [Detect] for details.
 //
-// If img is invalid ([ErrEmptyImage] or [ErrImageTooLarge]), Detect returns an
-// error and the Detector remains usable. After any other error, the Detector is
-// closed and the caller must create a new one. Calling Detect on a closed
-// Detector returns [ErrClosed].
+// The Detector remains usable after [ErrEmptyImage] and [ErrImageTooLarge].
+// After any other error, it is closed and the caller must create a new one.
+// Calling Detect on a closed Detector returns [ErrClosed].
 func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
-	if err := checkImage(img); err != nil {
-		return nil, err
-	}
-
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.mod == nil {
 		return nil, ErrClosed
+	}
+	if err := checkImage(img); err != nil {
+		return nil, err
 	}
 
 	defer func() {

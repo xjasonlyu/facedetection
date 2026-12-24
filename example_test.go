@@ -26,18 +26,16 @@ func ExampleDetect() {
 		log.Fatal(err)
 	}
 
-	var count int
 	for _, face := range faces {
-		if face.Score > 0.5 {
-			count++
+		if face.Score > 0.5 { // skip likely false positives
+			fmt.Println(face.Score, face.Rect)
 		}
 	}
-	fmt.Printf("found %d face(s)\n", count)
 	// Output:
-	// found 1 face(s)
+	// 0.94 (99,72)-(227,219)
 }
 
-func ExampleNew() {
+func ExampleDetector() {
 	d, err := facedetection.New()
 	if err != nil {
 		log.Fatal(err)
