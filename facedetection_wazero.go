@@ -85,7 +85,7 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 		}
 		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
-			_ = d.closeLocked()
+			d.closeLocked()
 		}
 	}()
 

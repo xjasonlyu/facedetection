@@ -69,7 +69,7 @@ func TestReserveCommitRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := commit(b[:pageSize]); err != nil {
-		_ = release(b)
+		release(b)
 		t.Fatal(err)
 	}
 	b[0] = 1
