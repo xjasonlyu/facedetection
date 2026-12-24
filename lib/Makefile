@@ -18,10 +18,11 @@ SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
-# Patched to use the kernels in wazero_kernels.h.
+# wazero_kernels.cpp includes this file.
 KERNELS = $(FDT)/highway/src/hw_kernels_hw.cpp
-PATCHED_KERNELS = $(BUILD)/hw_kernels_hw.cpp
 
+# Loop strength reduction hides constant offsets, which wazero needs to skip
+# memory bounds checks.
 CXXFLAGS = \
 	--target=wasm32-wasi \
 	-std=c++17 \
@@ -29,7 +30,7 @@ CXXFLAGS = \
 	-msimd128 \
 	-DHWY_WANT_WASM2 \
 	-fno-exceptions \
-	-I . \
+	-mllvm -disable-lsr \
 	-I $(FDT)/src \
 	-I $(FDT)/highway/include \
 	-I $(FDT)/highway/src \
@@ -53,8 +54,7 @@ $(HWY):
 	$(GIT_CLONE) --revision=$(HWY_COMMIT) $(HWY_REPO) $@
 
 $(WASM): $(FDT) $(HWY)
-	patch -s -o $(PATCHED_KERNELS) $(KERNELS) hw_kernels_hw.patch
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(subst $(KERNELS),$(PATCHED_KERNELS),$(SOURCES))
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(subst $(KERNELS),wazero_kernels.cpp,$(SOURCES))
 
 clean:
 	rm -rf $(BUILD)
