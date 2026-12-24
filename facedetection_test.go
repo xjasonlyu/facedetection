@@ -411,3 +411,12 @@ func TestParseFaces(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestParseFacesTooMany(t *testing.T) {
+	// The buffer has room for the extra face, so only the count is invalid.
+	buf := make([]byte, resultBufSize)
+	binary.LittleEndian.PutUint32(buf, maxFaces+1)
+	if _, err := parseFaces(buf, image.Point{}); err == nil {
+		t.Error("parseFaces succeeded, want an error")
+	}
+}
