@@ -11,6 +11,8 @@ import (
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
+
+	"github.com/xjasonlyu/facedetection/internal/allocator"
 )
 
 //go:embed lib/libfacedetection.wasm
@@ -46,11 +48,11 @@ type detector struct {
 // runtime keeps a reference to the instance until it is closed.
 func newDetector() (Detector, error) {
 	r, m := loadWasm()
-	ctx := context.Background()
 	// The module is a WASI reactor, so _initialize must run before any export.
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
+	ctx := allocator.NewContext(context.Background())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
