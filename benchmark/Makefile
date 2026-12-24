@@ -1,5 +1,5 @@
 override BUILD = ../lib/build
-NATIVE = $(abspath $(BUILD))/libfacedetection.so
+NATIVE = $(BUILD)/libfacedetection.so
 
 # -mod=mod updates go.mod when the parent module needs newer dependencies.
 run: $(NATIVE)

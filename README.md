@@ -59,11 +59,11 @@ This is how it compares with the original C++ library and [pigo](https://github.
 
 | | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
-| 1 thread | 10.31 ms / 97 FPS | 32.80 ms / 30 FPS | 48.05 ms / 21 FPS |
-| 10 threads | 525 FPS | 172 FPS | 132 FPS |
-| Peak memory, 1 thread | 53 MiB | 294 MiB | 33 MiB |
+| 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
+| 10 threads | 560 FPS | 240 FPS | 141 FPS |
+| Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
 
-See [benchmark](benchmark) for other image sizes and how to run it yourself.
+The numbers don't say anything about accuracy. See [benchmark](benchmark) for other image sizes and how to run it yourself.
 
 ## License
 

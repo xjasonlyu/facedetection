@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"image"
+	"image/draw"
 	"image/jpeg"
 	"log"
 	"os"
@@ -17,24 +18,25 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"golang.org/x/image/draw"
 )
 
 var (
-	imageFile = flag.String("image", "../testdata/group.jpg", "JPEG `file` to detect faces in")
-	duration  = flag.Duration("time", time.Second, "duration of each measurement")
-	rounds    = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
-	threads   = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded measurements")
-	child     = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
+	duration = flag.Duration("time", time.Second, "duration of each measurement")
+	rounds   = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
+	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded measurements")
+	child    = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
 )
 
-var sizes = []image.Point{{640, 480}, {320, 240}, {160, 120}, {128, 96}}
+var images = []struct{ file, size string }{
+	{"astronaut.jpg", "320x240"},
+	{"astronaut_class_2013.jpg", "640x480"},
+	{"astronaut_class_1998.jpg", "1920x1080"},
+}
 
 // A benchCase is one cell of the tables.
 type benchCase struct {
 	Library string
-	Size    image.Point
+	Image   string // file name
 	Threads int
 }
 
@@ -70,7 +72,7 @@ func main() {
 	// machine does not affect only one library.
 	for i := range *rounds {
 		for _, c := range cases() {
-			fmt.Fprintf(os.Stderr, "\r\033[Kround %d/%d: %s %s", i+1, *rounds, c.Library, label(c))
+			fmt.Fprintf(os.Stderr, "\r\033[Kround %d/%d: %s %s", i+1, *rounds, c.Library, c.Image)
 			r, err := spawn(c)
 			if err != nil {
 				log.Fatalf("\n%+v: %v", c, err)
@@ -84,10 +86,10 @@ func main() {
 
 func cases() []benchCase {
 	var cs []benchCase
-	for _, size := range sizes {
+	for _, img := range images {
 		for _, n := range threadCounts() {
 			for _, l := range libraries {
-				cs = append(cs, benchCase{l.name, size, n})
+				cs = append(cs, benchCase{l.name, img.file, n})
 			}
 		}
 	}
@@ -107,7 +109,7 @@ func spawn(c benchCase) (r result, err error) {
 	if err != nil {
 		return r, err
 	}
-	cmd := exec.Command(exe, "-child", string(arg), "-image", *imageFile, "-time", duration.String())
+	cmd := exec.Command(exe, "-child", string(arg), "-time", duration.String())
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
@@ -121,7 +123,7 @@ func measure(c benchCase) (result, error) {
 	if i < 0 {
 		return result{}, fmt.Errorf("unknown library %q", c.Library)
 	}
-	img, err := loadImage(*imageFile, c.Size)
+	img, err := loadImage(c.Image)
 	if err != nil {
 		return result{}, err
 	}
@@ -165,9 +167,9 @@ func measure(c benchCase) (result, error) {
 	return r, err
 }
 
-// loadImage returns the image in the named file, scaled to size.
-func loadImage(name string, size image.Point) (*image.RGBA, error) {
-	f, err := os.Open(name)
+// loadImage returns the named image from testdata.
+func loadImage(name string) (*image.RGBA, error) {
+	f, err := os.Open("../testdata/" + name)
 	if err != nil {
 		return nil, err
 	}
@@ -176,8 +178,8 @@ func loadImage(name string, size image.Point) (*image.RGBA, error) {
 	if err != nil {
 		return nil, err
 	}
-	dst := image.NewRGBA(image.Rectangle{Max: size})
-	draw.CatmullRom.Scale(dst, dst.Rect, src, src.Bounds(), draw.Src, nil)
+	dst := image.NewRGBA(src.Bounds())
+	draw.Draw(dst, dst.Rect, src, dst.Rect.Min, draw.Src)
 	return dst, nil
 }
 
@@ -191,13 +193,6 @@ func peakMemory() (float64, error) {
 		return float64(u.Maxrss) / (1 << 20), nil // in bytes
 	}
 	return float64(u.Maxrss) / (1 << 10), nil // in KiB
-}
-
-func label(c benchCase) string {
-	if c.Threads == 1 {
-		return fmt.Sprintf("%dx%d, 1 thread", c.Size.X, c.Size.Y)
-	}
-	return fmt.Sprintf("%dx%d, %d threads", c.Size.X, c.Size.Y, c.Threads)
 }
 
 func printTables(results map[benchCase][]result) {
@@ -230,7 +225,7 @@ func printTable(cell func(benchCase) string) {
 	rule.WriteString("|---|")
 	var names []string
 	for _, l := range libraries {
-		if cell(benchCase{l.name, sizes[0], 1}) != "" {
+		if cell(benchCase{l.name, images[0].file, 1}) != "" {
 			names = append(names, l.name)
 			header.WriteString(" " + l.name + " |")
 			rule.WriteString("---:|")
@@ -239,10 +234,14 @@ func printTable(cell func(benchCase) string) {
 	fmt.Println(header.String())
 	fmt.Println(rule.String())
 	for _, n := range threadCounts() {
-		for _, size := range sizes {
-			fmt.Printf("| %s |", label(benchCase{Size: size, Threads: n}))
+		for _, img := range images {
+			if n == 1 {
+				fmt.Printf("| %s, 1 thread |", img.size)
+			} else {
+				fmt.Printf("| %s, %d threads |", img.size, n)
+			}
 			for _, name := range names {
-				fmt.Printf(" %s |", cell(benchCase{name, size, n}))
+				fmt.Printf(" %s |", cell(benchCase{name, img.file, n}))
 			}
 			fmt.Println()
 		}

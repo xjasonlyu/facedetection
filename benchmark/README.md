@@ -2,7 +2,7 @@
 
 This compares the speed and memory of facedetection with two other libraries:
 
-- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same source as the Wasm module and called through cgo. Comparing the two shows roughly what running it as Wasm costs.
+- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same source as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs.
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
 
 ## Run
@@ -23,31 +23,27 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 | Image | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
-| 640x480, 1 thread | 10.31 ms / 97 FPS | 32.80 ms / 30 FPS | 48.05 ms / 21 FPS |
-| 320x240, 1 thread | 2.77 ms / 361 FPS | 8.92 ms / 112 FPS | 12.74 ms / 79 FPS |
-| 160x120, 1 thread | 0.75 ms / 1334 FPS | 2.33 ms / 429 FPS | 3.63 ms / 275 FPS |
-| 128x96, 1 thread | 0.44 ms / 2280 FPS | 1.41 ms / 708 FPS | 1.78 ms / 563 FPS |
-| 640x480, 10 threads | 525 FPS | 172 FPS | 132 FPS |
-| 320x240, 10 threads | 2064 FPS | 676 FPS | 471 FPS |
-| 160x120, 10 threads | 8126 FPS | 2447 FPS | 1640 FPS |
-| 128x96, 10 threads | 13598 FPS | 4306 FPS | 3351 FPS |
+| 320x240, 1 thread | 2.64 ms / 378 FPS | 6.40 ms / 156 FPS | 9.03 ms / 111 FPS |
+| 640x480, 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
+| 1920x1080, 1 thread | 67.86 ms / 15 FPS | 164.62 ms / 6 FPS | 390.70 ms / 3 FPS |
+| 320x240, 10 threads | 2240 FPS | 891 FPS | 700 FPS |
+| 640x480, 10 threads | 560 FPS | 240 FPS | 141 FPS |
+| 1920x1080, 10 threads | 80 FPS | 35 FPS | 17 FPS |
 
 ### Peak memory
 
 | Image | libfacedetection | facedetection | pigo | baseline |
 |---|---:|---:|---:|---:|
-| 640x480, 1 thread | 53 MiB | 294 MiB | 33 MiB | 19 MiB |
-| 320x240, 1 thread | 23 MiB | 75 MiB | 21 MiB | 13 MiB |
-| 160x120, 1 thread | 15 MiB | 42 MiB | 16 MiB | 10 MiB |
-| 128x96, 1 thread | 13 MiB | 32 MiB | 13 MiB | 9 MiB |
-| 640x480, 10 threads | 353 MiB | 1424 MiB | 35 MiB | 20 MiB |
-| 320x240, 10 threads | 106 MiB | 401 MiB | 24 MiB | 14 MiB |
-| 160x120, 10 threads | 38 MiB | 157 MiB | 18 MiB | 11 MiB |
-| 128x96, 10 threads | 28 MiB | 97 MiB | 18 MiB | 10 MiB |
+| 320x240, 1 thread | 17 MiB | 24 MiB | 14 MiB | 7 MiB |
+| 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
+| 1920x1080, 1 thread | 245 MiB | 254 MiB | 34 MiB | 18 MiB |
+| 320x240, 10 threads | 100 MiB | 123 MiB | 20 MiB | 8 MiB |
+| 640x480, 10 threads | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
+| 1920x1080, 10 threads | 2257 MiB | 2334 MiB | 94 MiB | 19 MiB |
 
 ## How it works
 
-Each library detects the faces in [`group.jpg`](../testdata/group.jpg), scaled to each size in advance. The time includes converting the pixels to the format that the library needs.
+Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8 and 31 people. They are decoded in advance. The time includes converting the pixels to the format that the library needs.
 
 Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. The memory is the peak of the whole process, and the baseline is the same process without a detector.
 

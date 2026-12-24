@@ -1,14 +1,12 @@
 package main
 
-// #cgo LDFLAGS: ${SRCDIR}/../lib/build/libfacedetection.so
-// int *facedetect_hw_cnn(unsigned char *result, unsigned char *bgr, int width, int height, int step);
-import "C"
-
 import (
 	"errors"
 	"image"
+	"sync"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
 	pigo "github.com/esimov/pigo/pkg"
 	"github.com/xjasonlyu/facedetection"
 )
@@ -25,7 +23,7 @@ type library struct {
 
 // libraries are the libraries to compare, in the order of the table columns.
 var libraries = []library{
-	{"libfacedetection", func() (detector, error) { return new(nativeDetector), nil }},
+	{"libfacedetection", newNativeDetector},
 	{"facedetection", newWasmDetector},
 	{"pigo", func() (detector, error) { return pigoDetector{pigo.UnpackCascade()}, nil }},
 	{baseline, func() (detector, error) { return noDetector{}, nil }},
@@ -39,12 +37,28 @@ type noDetector struct{}
 
 func (noDetector) Detect(*image.RGBA) ([]facedetection.Face, error) { return nil, nil }
 
+// loadNative returns facedetect_hw_cnn from the library that the Makefile builds.
+var loadNative = sync.OnceValues(func() (f func(result, bgr *byte, width, height, step int32) *int32, err error) {
+	lib, err := purego.Dlopen("../lib/build/libfacedetection.so", purego.RTLD_NOW)
+	if err != nil {
+		return nil, err
+	}
+	purego.RegisterLibFunc(&f, lib, "facedetect_hw_cnn")
+	return f, nil
+})
+
 // nativeDetector calls the C++ library that the Wasm module is built from. The
 // library keeps its workspace in thread-local storage, so the caller must stay
 // on the same thread.
 type nativeDetector struct {
+	detect func(result, bgr *byte, width, height, step int32) *int32
 	result [0x9000]byte
 	bgr    []byte
+}
+
+func newNativeDetector() (detector, error) {
+	detect, err := loadNative()
+	return &nativeDetector{detect: detect}, err
 }
 
 func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
@@ -62,8 +76,7 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 		}
 	}
 
-	res := C.facedetect_hw_cnn(
-		(*C.uchar)(&d.result[0]), (*C.uchar)(&d.bgr[0]), C.int(w), C.int(h), C.int(w*3))
+	res := d.detect(&d.result[0], &d.bgr[0], int32(w), int32(h), int32(w*3))
 	if res == nil {
 		return nil, errors.New("facedetect_hw_cnn failed")
 	}

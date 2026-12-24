@@ -9,10 +9,10 @@ import (
 )
 
 // detect returns the faces with a score above 0.5 that each library finds in
-// the group photo.
-func detect(t *testing.T, size image.Point) map[string][]facedetection.Face {
+// the named image.
+func detect(t *testing.T, name string) map[string][]facedetection.Face {
 	t.Helper()
-	img, err := loadImage("../testdata/group.jpg", size)
+	img, err := loadImage(name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,16 +38,16 @@ func detect(t *testing.T, size image.Point) map[string][]facedetection.Face {
 // The two builds of libfacedetection must agree, apart from rounding, or
 // comparing their speed would be meaningless.
 func TestSameFaces(t *testing.T) {
-	for _, size := range sizes {
-		found := detect(t, size)
+	for _, img := range images {
+		found := detect(t, img.file)
 		got, want := found["facedetection"], found["libfacedetection"]
 		if len(got) != len(want) {
-			t.Errorf("%v: got %+v, want %+v", size, got, want)
+			t.Errorf("%s: got %+v, want %+v", img.file, got, want)
 			continue
 		}
 		for _, w := range want {
 			if !slices.ContainsFunc(got, func(g facedetection.Face) bool { return near(g.Rect, w.Rect) }) {
-				t.Errorf("%v: no face at about %v: %+v", size, w.Rect, got)
+				t.Errorf("%s: no face at about %v: %+v", img.file, w.Rect, got)
 			}
 		}
 	}
@@ -59,7 +59,7 @@ func near(r, s image.Rectangle) bool {
 }
 
 func TestFindsFaces(t *testing.T) {
-	found := detect(t, sizes[0])
+	found := detect(t, "astronaut_class_2013.jpg")
 	for _, name := range []string{"libfacedetection", "facedetection", "pigo"} {
 		if n := len(found[name]); n < 8 {
 			t.Errorf("%s: got %d faces, want at least 8", name, n)
