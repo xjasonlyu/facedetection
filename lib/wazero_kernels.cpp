@@ -3,6 +3,10 @@
 // wazero. They add in the same order as upstream, so the results are identical.
 // Small changes to this file can make it slower, so run the benchmark after any.
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+
 #include "hw_kernels.h"
 
 // Rename the upstream functions, which still handle the other sizes.
@@ -46,16 +50,15 @@ HWY_INLINE void ConvertPatch(const unsigned char* image,
     const hn::Rebind<int32_t, decltype(d)> di;
     const hn::Rebind<uint8_t, decltype(d)> du;
     out = Touch(out, 32);
-    const unsigned char* in = image + step * (y - 1) + 3 * (x - 1);
 #pragma clang loop unroll(full)
     for (size_t i = 0; i < 27; i += 9) {
-        in = Touch(in, 9);
+        const unsigned char* in =
+            Touch(image + step * (y - 1 + i / 9) + 3 * (x - 1), 9);
         for (size_t j = 0; j < 8; j += 4) {
             const auto x4 = hn::PromoteTo(di, hn::LoadU(du, in + j));
             hn::StoreU(hn::ConvertTo(d, x4), d, out + i + j);
         }
         out[i + 8] = static_cast<float>(in[8]);
-        in += step;
     }
     hn::StoreU(hn::Zero(d), d, out + 27);
     out[31] = 0.0f;
@@ -76,17 +79,16 @@ HWY_INLINE void PointwiseBlock(const float* HWY_RESTRICT in,
         acc[v] = hn::LoadU(d, biases + v * 4);
     }
     for (int ic = 0; ic < channels; ic += 4) {
-        in = Touch(in, 4);
-        weights = Touch(weights, 3 * kStride + kVectors * 4);
+        const float* x4 = Touch(in + ic, 4);
+        const float* w =
+            Touch(weights + ic * kStride, 3 * kStride + kVectors * 4);
         for (size_t i = 0; i < 4; ++i) {
-            const V x = hn::Set(d, in[i]);
+            const V x = hn::Set(d, x4[i]);
             for (size_t v = 0; v < kVectors; ++v) {
                 acc[v] = hn::MulAdd(
-                    x, hn::LoadU(d, weights + i * kStride + v * 4), acc[v]);
+                    x, hn::LoadU(d, w + i * kStride + v * 4), acc[v]);
             }
         }
-        in += 4;
-        weights += 4 * kStride;
     }
     out = Touch(out, kVectors * 4);
     for (size_t v = 0; v < kVectors; ++v) {
