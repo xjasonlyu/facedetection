@@ -1,11 +1,12 @@
 override BUILD = ../lib/build
 NATIVE = $(abspath $(BUILD))/libfacedetection.so
 
+# -mod=mod updates go.mod when the parent module needs newer dependencies.
 run: $(NATIVE)
-	go run . $(ARGS)
+	go run -mod=mod . $(ARGS)
 
 test: $(NATIVE)
-	go test ./...
+	go test -mod=mod ./...
 
 # Provides the pinned sources and the list of files to compile.
 include ../lib/Makefile

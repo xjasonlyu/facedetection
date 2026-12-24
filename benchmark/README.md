@@ -2,12 +2,12 @@
 
 This compares the speed and memory of facedetection with two other libraries:
 
-- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same source as the Wasm module and called through cgo. The difference between the two is the cost of running it as Wasm.
+- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same source as the Wasm module and called through cgo. Comparing the two shows roughly what running it as Wasm costs.
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
 
 ## Run
 
-You need Go, Git 2.49 or later, and a C++ compiler. The first run downloads the source of libfacedetection.
+You need macOS or Linux, with Go, Git 2.49 or later, and a C++ compiler. The first run downloads the source of libfacedetection.
 
 ```bash
 make run
@@ -50,7 +50,5 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 Each library detects the faces in [`group.jpg`](../testdata/group.jpg), scaled to each size in advance. The time includes converting the pixels to the format that the library needs.
 
 Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. The memory is the peak of the whole process, and the baseline is the same process without a detector.
-
-Most of the peak memory of facedetection comes from growing the Wasm memory during the first detection. At 640x480, the Wasm memory itself ends up at 57 MiB.
 
 The results don't say anything about accuracy. The time pigo takes also depends on its parameters, such as the smallest face to look for, which is 20 pixels here.
