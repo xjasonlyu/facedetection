@@ -61,9 +61,8 @@ HWY_INLINE void ConvertPatch(const unsigned char* image,
     out[31] = 0.0f;
 }
 
-template <size_t kStride, size_t kVectors, size_t kPixels>
+template <size_t kStride, size_t kVectors>
 HWY_INLINE void PointwiseBlock(const float* HWY_RESTRICT in,
-                               size_t in_step,
                                const float* HWY_RESTRICT weights,
                                const float* HWY_RESTRICT biases,
                                float* HWY_RESTRICT out,
@@ -71,43 +70,27 @@ HWY_INLINE void PointwiseBlock(const float* HWY_RESTRICT in,
                                bool do_relu) {
     const hn::Full128<float> d;
     using V = hn::Vec<decltype(d)>;
-    V acc[kPixels][kVectors];
-    const float* pixels[kPixels];
+    V acc[kVectors];
     biases = Touch(biases, kVectors * 4);
-    for (size_t p = 0; p < kPixels; ++p) {
-        pixels[p] = in + p * in_step;
-        for (size_t v = 0; v < kVectors; ++v) {
-            acc[p][v] = hn::LoadU(d, biases + v * 4);
-        }
+    for (size_t v = 0; v < kVectors; ++v) {
+        acc[v] = hn::LoadU(d, biases + v * 4);
     }
     for (int ic = 0; ic < channels; ic += 4) {
-        for (size_t p = 0; p < kPixels; ++p) {
-            pixels[p] = Touch(pixels[p], 4);
-        }
+        in = Touch(in, 4);
         weights = Touch(weights, 3 * kStride + kVectors * 4);
         for (size_t i = 0; i < 4; ++i) {
-            V x[kPixels];
-            for (size_t p = 0; p < kPixels; ++p) {
-                x[p] = hn::Set(d, pixels[p][i]);
-            }
+            const V x = hn::Set(d, in[i]);
             for (size_t v = 0; v < kVectors; ++v) {
-                const V w = hn::LoadU(d, weights + i * kStride + v * 4);
-                for (size_t p = 0; p < kPixels; ++p) {
-                    acc[p][v] = hn::MulAdd(x[p], w, acc[p][v]);
-                }
+                acc[v] = hn::MulAdd(
+                    x, hn::LoadU(d, weights + i * kStride + v * 4), acc[v]);
             }
         }
-        for (size_t p = 0; p < kPixels; ++p) {
-            pixels[p] += 4;
-        }
+        in += 4;
         weights += 4 * kStride;
     }
-    out = Touch(out, (kPixels - 1) * kStride + kVectors * 4);
-    for (size_t p = 0; p < kPixels; ++p) {
-        for (size_t v = 0; v < kVectors; ++v) {
-            hn::StoreU(do_relu ? hn::Max(acc[p][v], hn::Zero(d)) : acc[p][v], d,
-                       out + p * kStride + v * 4);
-        }
+    out = Touch(out, kVectors * 4);
+    for (size_t v = 0; v < kVectors; ++v) {
+        hn::StoreU(do_relu ? hn::Max(acc[v], hn::Zero(d)) : acc[v], d, out + v * 4);
     }
 }
 
@@ -131,26 +114,18 @@ void PointwiseFixed(const ConstBlobView& input,
                     BlobView& output,
                     bool do_relu) {
     constexpr size_t kBlock = kChannels < 32 ? kChannels : 32;
-    // Two pixels of 16 channels fit in the registers.
-    constexpr int kPixels = kChannels == 16 ? 2 : 1;
     const int channels = UsedChannels(filter);
     const int pixels = output.rows * output.cols;
     const float* in = input.data;
     float* out = output.data;
-    int i = 0;
-    for (; i + kPixels <= pixels; i += kPixels) {
+    for (int i = 0; i < pixels; ++i) {
         for (size_t oc = 0; oc < kChannels; oc += kBlock) {
-            PointwiseBlock<kChannels, kBlock / 4, kPixels>(
-                in, input.channel_step, filter.weights.data() + oc,
-                filter.biases.data() + oc, out + oc, channels, do_relu);
+            PointwiseBlock<kChannels, kBlock / 4>(
+                in, filter.weights.data() + oc, filter.biases.data() + oc,
+                out + oc, channels, do_relu);
         }
-        in += kPixels * input.channel_step;
-        out += kPixels * kChannels;
-    }
-    if (i < pixels) {
-        PointwiseBlock<kChannels, kBlock / 4, 1>(
-            in, input.channel_step, filter.weights.data(), filter.biases.data(),
-            out, channels, do_relu);
+        in += input.channel_step;
+        out += kChannels;
     }
 }
 
