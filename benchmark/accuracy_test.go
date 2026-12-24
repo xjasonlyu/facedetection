@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ func TestMatch(t *testing.T) {
 	}
 	got := match(faces, labels, heightRange{min: 20, max: 50}, 0.5)
 	want := []detection{{0.9, true}, {0.85, true}, {0.7, false}, {0.4, false}}
-	if !reflect.DeepEqual(got, want) {
+	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

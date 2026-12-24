@@ -1,7 +1,7 @@
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
 github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
-github.com/esimov/pigo v1.5.1 h1:nnhyVkrx24+Rsc4jfpdGJYvmJw+2jbZt5uwx02Pcl70=
-github.com/esimov/pigo v1.5.1/go.mod h1:EKRVcQRif0ECz092Oq0HY49GkhKy1Jp7PP5J6Qpz5nM=
+github.com/esimov/pigo v1.6.0 h1:3/gYouwcMCdbF7SR+qrFqT9SqxAGvp9fD4P2ilpmJSY=
+github.com/esimov/pigo v1.6.0/go.mod h1:rRluvtCy2do71V6B0BdjA1++4Yqdh0Q9qXhrtYXUlQo=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/tetratelabs/wazero v1.12.1-0.20261207235831-403749ff39e0 h1:JiBRj0SvxLHzaXPMcDMPKhP+aSHT874JIkp/n9msyJE=

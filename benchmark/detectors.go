@@ -1,10 +1,10 @@
 package main
 
 import (
+	"encoding/binary"
 	"errors"
 	"image"
 	"sync"
-	"unsafe"
 
 	"github.com/ebitengine/purego"
 	pigo "github.com/esimov/pigo/pkg"
@@ -13,6 +13,7 @@ import (
 
 type detector interface {
 	Detect(img *image.RGBA) ([]facedetection.Face, error)
+	Close() error
 }
 
 type library struct {
@@ -33,8 +34,13 @@ const baseline = "baseline"
 type noDetector struct{}
 
 func (noDetector) Detect(*image.RGBA) ([]facedetection.Face, error) { return nil, nil }
+func (noDetector) Close() error                                     { return nil }
 
-var loadNative = sync.OnceValues(func() (f func(result, bgr *byte, width, height, step int32) *int32, err error) {
+const resultSize = 0x9000 // from facedetect_hw.h
+
+type detectFunc func(result, bgr *byte, width, height, step int32) *int32
+
+var loadNative = sync.OnceValues(func() (f detectFunc, err error) {
 	lib, err := purego.Dlopen("../lib/build/libfacedetection.so", purego.RTLD_NOW)
 	if err != nil {
 		return nil, err
@@ -46,21 +52,36 @@ var loadNative = sync.OnceValues(func() (f func(result, bgr *byte, width, height
 // nativeDetector must stay on one thread, because the C++ library uses
 // thread-local storage.
 type nativeDetector struct {
-	detect func(result, bgr *byte, width, height, step int32) *int32
-	result [0x9000]byte
+	detect detectFunc
+	result [resultSize]byte
 	bgr    []byte
 }
 
 func newNativeDetector() (detector, error) {
 	detect, err := loadNative()
-	return &nativeDetector{detect: detect}, err
+	if err != nil {
+		return nil, err
+	}
+	return &nativeDetector{detect: detect}, nil
+}
+
+func (*nativeDetector) Close() error { return nil }
+
+// rawFace is the layout of a face in the result buffer.
+type rawFace struct {
+	Score      int16 // from 0 to 100
+	X, Y, W, H int16
+	Landmarks  [5]struct{ X, Y int16 }
+	_          int16 // unused
 }
 
 func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
-	if len(d.bgr) != w*h*3 {
-		d.bgr = make([]byte, w*h*3)
+	size := w * h * 3
+	if cap(d.bgr) < size {
+		d.bgr = make([]byte, size)
 	}
+	d.bgr = d.bgr[:size]
 	dst := d.bgr
 	for y := range h {
 		row := img.Pix[y*img.Stride:][:w*4]
@@ -76,15 +97,18 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 		return nil, errors.New("facedetect_hw_cnn failed")
 	}
 
-	n := *(*int32)(unsafe.Pointer(&d.result[0]))
-	raw := unsafe.Slice((*[16]int16)(unsafe.Pointer(&d.result[4])), n)
+	n := binary.LittleEndian.Uint32(d.result[:])
+	raw := make([]rawFace, n)
+	if _, err := binary.Decode(d.result[4:], binary.LittleEndian, raw); err != nil {
+		return nil, err
+	}
 	faces := make([]facedetection.Face, n)
 	for i, r := range raw {
 		f := &faces[i]
-		f.Score = float64(r[0]) / 100
-		f.Rect = image.Rect(int(r[1]), int(r[2]), int(r[1])+int(r[3]), int(r[2])+int(r[4]))
-		for j := range f.Landmarks {
-			f.Landmarks[j] = image.Pt(int(r[5+2*j]), int(r[6+2*j]))
+		f.Score = float64(r.Score) / 100
+		f.Rect = image.Rect(int(r.X), int(r.Y), int(r.X)+int(r.W), int(r.Y)+int(r.H))
+		for j, p := range r.Landmarks {
+			f.Landmarks[j] = image.Pt(int(p.X), int(p.Y))
 		}
 	}
 	return faces, nil
@@ -94,7 +118,10 @@ type wasmDetector struct{ facedetection.Detector }
 
 func newWasmDetector() (detector, error) {
 	d, err := facedetection.New()
-	return wasmDetector{d}, err
+	if err != nil {
+		return nil, err
+	}
+	return wasmDetector{d}, nil
 }
 
 func (d wasmDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
@@ -103,6 +130,8 @@ func (d wasmDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 
 // pigoDetector uses the parameters from pigo's README.
 type pigoDetector struct{ *pigo.Pigo }
+
+func (pigoDetector) Close() error { return nil }
 
 func (d pigoDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()

@@ -1,16 +1,18 @@
 // Package allocator provides a wazero memory allocator that grows linear memory in place.
 package allocator
 
-import (
-	"context"
+import "github.com/tetratelabs/wazero/experimental"
 
-	"github.com/tetratelabs/wazero/experimental"
-)
+// New returns an allocator whose memories grow in place without copying.
+// Where address space for the maximum size cannot be reserved, such as on
+// 32-bit platforms, the memory falls back to the Go heap.
+func New() experimental.MemoryAllocator {
+	return experimental.MemoryAllocatorFunc(allocate)
+}
 
-// NewContext returns a copy of ctx configured so modules instantiated with it
-// grow their linear memory in place without copying. Where address space for
-// the maximum size cannot be reserved, such as on 32-bit platforms, the memory
-// falls back to the Go heap.
-func NewContext(ctx context.Context) context.Context {
-	return experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(allocate))
+func allocate(size, limit uint64) experimental.LinearMemory {
+	if m := newVirtualMemory(size, limit); m != nil {
+		return m
+	}
+	return new(heapMemory)
 }

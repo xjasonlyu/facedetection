@@ -9,7 +9,6 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"os"
-	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -172,7 +171,7 @@ func TestDetectBoundsOffset(t *testing.T) {
 			f.Landmarks[j] = f.Landmarks[j].Add(offset)
 		}
 	}
-	if got := mustDetect(t, moved); !reflect.DeepEqual(got, want) {
+	if got := mustDetect(t, moved); !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -185,7 +184,7 @@ func TestDetectConcurrent(t *testing.T) {
 	for range 8 {
 		wg.Go(func() {
 			got, err := Detect(img)
-			if err != nil || !reflect.DeepEqual(got, want) {
+			if err != nil || !slices.Equal(got, want) {
 				t.Errorf("got %+v, %v, want %+v", got, err, want)
 			}
 		})
@@ -208,7 +207,7 @@ func TestDetectorReuse(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := mustDetect(t, img); !reflect.DeepEqual(got, want) {
+		if want := mustDetect(t, img); !slices.Equal(got, want) {
 			t.Errorf("image %d: got %+v, want %+v", i, got, want)
 		}
 	}
@@ -252,7 +251,7 @@ func TestDetectorInvalidImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := mustDetect(t, img); !reflect.DeepEqual(got, want) {
+	if want := mustDetect(t, img); !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -378,7 +377,7 @@ func TestParseFaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, want) {
+	if !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

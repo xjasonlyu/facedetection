@@ -33,25 +33,25 @@ func testGrow(t *testing.T, mem experimental.LinearMemory) {
 	b[3*pageSize-1] = 3
 }
 
-func TestNewContext(t *testing.T) {
-	ctx := t.Context()
-	if NewContext(ctx) == ctx {
-		t.Fatal("NewContext returned the same context")
-	}
+func TestNew(t *testing.T) {
+	mem := New().Allocate(0, 3*pageSize)
+	defer mem.Free()
+	testGrow(t, mem)
 }
 
 func TestAllocateFallback(t *testing.T) {
 	// Zero and huge limits cannot be reserved, and size > limit fails the
 	// initial commit, so all of these must fall back to the Go heap.
-	for _, tc := range []struct{ size, limit uint64 }{
+	tests := []struct{ size, limit uint64 }{
 		{0, 0},
 		{0, 1 << 62},
 		{0, 1 << 63},
 		{2 * pageSize, pageSize},
-	} {
-		mem := allocate(tc.size, tc.limit)
+	}
+	for _, tt := range tests {
+		mem := allocate(tt.size, tt.limit)
 		if _, ok := mem.(*heapMemory); !ok {
-			t.Errorf("allocate(%d, %d): got %T, want *heapMemory", tc.size, tc.limit, mem)
+			t.Errorf("allocate(%d, %d): got %T, want *heapMemory", tt.size, tt.limit, mem)
 		}
 		mem.Free()
 	}

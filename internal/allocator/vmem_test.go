@@ -4,9 +4,9 @@ package allocator
 
 import "testing"
 
-// newVirtualMemory returns a virtualMemory of up to size bytes and releases it
+// reserveMemory returns a virtualMemory of up to size bytes and releases it
 // when the test ends.
-func newVirtualMemory(t *testing.T, size int) *virtualMemory {
+func reserveMemory(t *testing.T, size int) *virtualMemory {
 	t.Helper()
 	b, err := reserve(size)
 	if err != nil {
@@ -36,7 +36,7 @@ func TestAllocate(t *testing.T) {
 }
 
 func TestVirtualMemory(t *testing.T) {
-	mem := newVirtualMemory(t, 4*pageSize)
+	mem := reserveMemory(t, 4*pageSize)
 	if b := mem.Reallocate(0); len(b) != 0 || cap(b) != 0 {
 		t.Fatalf("got len=%d cap=%d, want 0", len(b), cap(b))
 	}
@@ -69,7 +69,7 @@ func TestReserveCommitRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := commit(b[:pageSize]); err != nil {
-		_ = release(b)
+		release(b)
 		t.Fatal(err)
 	}
 	b[0] = 1
