@@ -7,7 +7,7 @@ This compares the speed, memory and accuracy of facedetection with two other lib
 
 ## Run
 
-You need macOS or Linux, with Go, Git 2.49 or later, and a C++ compiler. The first run downloads the source of libfacedetection.
+You need macOS or Linux, with Go, Git 2.49 or later, a C++ compiler, and curl. The first run downloads the source of libfacedetection.
 
 ```bash
 make run
@@ -19,7 +19,7 @@ Use `ARGS` to pass options, such as `make run ARGS="-rounds 10 -time 2s"`. `make
 make accuracy
 ```
 
-This measures the accuracy instead. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is 363 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+This measures the accuracy instead. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
 
 ## Results
 
@@ -51,28 +51,28 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 | Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
-| 20–49 px | 12597 | 79.7% | 79.7% | 31.8% |
+| 20–49 px | 12596 | 79.7% | 79.7% | 31.8% |
 | 50–99 px | 4595 | 89.8% | 89.8% | 43.6% |
 | 100 px or more | 2734 | 93.7% | 93.7% | 50.6% |
-| All | 19926 | 84.0% | 84.0% | 36.5% |
+| All | 19925 | 84.0% | 84.0% | 36.5% |
 
 ### Average precision at IoU 0.3
 
 | Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
-| 20–49 px | 12597 | 86.7% | 86.7% | 36.1% |
+| 20–49 px | 12596 | 86.8% | 86.8% | 36.1% |
 | 50–99 px | 4595 | 93.7% | 93.7% | 47.6% |
 | 100 px or more | 2734 | 96.5% | 96.5% | 55.9% |
-| All | 19926 | 89.7% | 89.7% | 40.6% |
+| All | 19925 | 89.7% | 89.7% | 40.6% |
 
-### Recall at 1 false positive per 10 images
+### Recall at 1 false positive per 10 images (IoU 0.5)
 
 | Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
-| 20–49 px | 12597 | 63.6% | 63.6% | 26.0% |
+| 20–49 px | 12596 | 63.6% | 63.6% | 26.0% |
 | 50–99 px | 4595 | 86.0% | 86.0% | 40.2% |
 | 100 px or more | 2734 | 92.1% | 92.1% | 50.1% |
-| All | 19926 | 68.6% | 68.6% | 22.7% |
+| All | 19925 | 68.6% | 68.6% | 22.7% |
 
 ## How it works
 
@@ -88,8 +88,8 @@ The time pigo takes also depends on its parameters, such as the smallest face to
 
 The validation set has 3226 photos with labeled faces. The model of libfacedetection was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
 
-A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are marked as invalid or lower than 20 pixels don't count.
+A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
 
-Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales.
+Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it; in the recall table, every row uses the same budget of 1 false positive per 10 images across all 3226 photos, so the "All" row can have lower recall than the individual ranges because its false positives add up.
 
 The results are not comparable with those published for WIDER FACE, which use other groups of faces. libfacedetection also leaves out faces with a score below 0.2, which lowers its average precision slightly.

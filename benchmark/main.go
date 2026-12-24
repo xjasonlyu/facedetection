@@ -24,7 +24,7 @@ import (
 var (
 	duration = flag.Duration("time", time.Second, "duration of each measurement")
 	rounds   = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
-	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded measurements")
+	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded and accuracy runs")
 	accuracy = flag.Bool("accuracy", false, "measure the accuracy instead of the speed and memory")
 	child    = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
 )

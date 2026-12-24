@@ -12,9 +12,10 @@ import (
 
 func TestParseLabels(t *testing.T) {
 	photos, err := parseLabels(strings.NewReader(`a/1.jpg
-2
+3
 10 20 30 40 0 0 0 0 0 0 
 1 2 3 4 0 0 0 1 0 0 
+10 20 0 30 0 0 0 0 0 0 
 b/2.jpg
 0
 0 0 0 0 0 0 0 0 0 0 
@@ -64,25 +65,27 @@ func TestMatch(t *testing.T) {
 		{square(100, 30), true},
 		{square(200, 10), false},
 		{square(300, 60), false},
+		{square(600, 48), false},
 	}
 	faces := []facedetection.Face{
-		{Score: 0.7, Rect: square(1, 30)},   // duplicate of the next one
-		{Score: 0.9, Rect: square(0, 30)},   // correct
-		{Score: 0.8, Rect: square(100, 30)}, // ignored label
-		{Score: 0.6, Rect: square(200, 10)}, // label is too small
-		{Score: 0.5, Rect: square(300, 60)}, // label is too large
-		{Score: 0.4, Rect: square(400, 30)}, // no label
-		{Score: 0.3, Rect: square(500, 10)}, // no label and too small
+		{Score: 0.7, Rect: square(1, 30)},    // duplicate of the next one
+		{Score: 0.9, Rect: square(0, 30)},    // correct
+		{Score: 0.85, Rect: square(600, 52)}, // outside r, but matches a label in r
+		{Score: 0.8, Rect: square(100, 30)},  // ignored label
+		{Score: 0.6, Rect: square(200, 10)},  // label is too small
+		{Score: 0.5, Rect: square(300, 60)},  // label is too large
+		{Score: 0.4, Rect: square(400, 30)},  // no label
+		{Score: 0.3, Rect: square(500, 10)},  // no label and too small
 	}
 	got := match(faces, labels, heightRange{min: 20, max: 50}, 0.5)
-	want := []detection{{0.9, true}, {0.7, false}, {0.4, false}}
+	want := []detection{{0.9, true}, {0.85, true}, {0.7, false}, {0.4, false}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
 func TestMetrics(t *testing.T) {
-	ds := []detection{{0.9, true}, {0.8, false}, {0.7, true}, {0.6, false}, {0.6, true}}
+	ds := []detection{{0.6, true}, {0.9, true}, {0.6, false}, {0.8, false}, {0.7, true}}
 	// The precision is 1, 1/2, 2/3 and 3/5, and the recall 1/4, 1/4, 2/4 and 3/4.
 	want := 0.25*1 + 0.25*2/3 + 0.25*3/5
 	if got := averagePrecision(ds, 4); math.Abs(got-want) > 1e-9 {
@@ -95,5 +98,11 @@ func TestMetrics(t *testing.T) {
 	}
 	if got := averagePrecision(nil, 4); got != 0 {
 		t.Errorf("averagePrecision without detections = %v, want 0", got)
+	}
+	if got := averagePrecision(nil, 0); got != 0 {
+		t.Errorf("averagePrecision without labels = %v, want 0", got)
+	}
+	if got := recallAt(nil, 0, 0); got != 0 {
+		t.Errorf("recallAt without labels = %v, want 0", got)
 	}
 }

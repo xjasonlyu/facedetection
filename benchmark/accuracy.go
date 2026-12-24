@@ -67,7 +67,7 @@ func runAccuracy() error {
 		fmt.Printf("\n### Average precision at IoU %v\n", minIoU)
 		printAccuracy(photos, libs, minIoU, averagePrecision)
 	}
-	fmt.Println("\n### Recall at 1 false positive per 10 images")
+	fmt.Println("\n### Recall at 1 false positive per 10 images (IoU 0.5)")
 	printAccuracy(photos, libs, 0.5, func(ds []detection, total int) float64 {
 		return recallAt(ds, total, len(photos)/10)
 	})
@@ -105,7 +105,7 @@ func parseLabels(r io.Reader) ([]photo, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", p.name, err)
 			}
-			if n > 0 {
+			if n > 0 && w > 0 && h > 0 {
 				p.labels = append(p.labels, label{image.Rect(x, y, x+w, y+h), invalid != 0})
 			}
 		}
@@ -219,7 +219,7 @@ func match(faces []facedetection.Face, labels []label, r heightRange, minIoU flo
 			v := iou(f.Rect, l.rect)
 			if l.ignore || !r.contains(l.rect) {
 				ignored = ignored || v >= minIoU
-			} else if !used[i] && v >= bestIoU {
+			} else if !used[i] && (v > bestIoU || best < 0 && v == bestIoU) {
 				best, bestIoU = i, v
 			}
 		}
@@ -264,6 +264,9 @@ func curve(ds []detection) []point {
 
 // averagePrecision returns the area under the precision-recall curve.
 func averagePrecision(ds []detection, total int) float64 {
+	if total == 0 {
+		return 0
+	}
 	points := curve(ds)
 	var sum, best float64
 	for i, p := range slices.Backward(points) {
@@ -278,6 +281,9 @@ func averagePrecision(ds []detection, total int) float64 {
 
 // recallAt returns the recall with at most maxWrong wrong detections.
 func recallAt(ds []detection, total, maxWrong int) float64 {
+	if total == 0 {
+		return 0
+	}
 	var correct int
 	for _, p := range curve(ds) {
 		if p.wrong <= maxWrong {
