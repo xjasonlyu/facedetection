@@ -58,7 +58,7 @@ func (m *virtualMemory) Reallocate(size uint64) []byte {
 func (m *virtualMemory) Free() {
 	if m.buf != nil {
 		// Pass the full reservation, not just the committed prefix.
-		_ = release(m.buf[:cap(m.buf)])
+		release(m.buf[:cap(m.buf)])
 		m.buf = nil
 	}
 }
