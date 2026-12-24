@@ -41,17 +41,17 @@ func TestNewContext(t *testing.T) {
 }
 
 func TestAllocateFallback(t *testing.T) {
-	// Zero and huge limits cannot be reserved, and initSize > maxSize fails the
+	// Zero and huge limits cannot be reserved, and size > limit fails the
 	// initial commit, so all of these must fall back to the Go heap.
-	for _, tc := range []struct{ initSize, maxSize uint64 }{
+	for _, tc := range []struct{ size, limit uint64 }{
 		{0, 0},
 		{0, 1 << 62},
 		{0, 1 << 63},
 		{2 * pageSize, pageSize},
 	} {
-		mem := allocate(tc.initSize, tc.maxSize)
+		mem := allocate(tc.size, tc.limit)
 		if _, ok := mem.(*heapMemory); !ok {
-			t.Errorf("allocate(%d, %d): got %T, want *heapMemory", tc.initSize, tc.maxSize, mem)
+			t.Errorf("allocate(%d, %d): got %T, want *heapMemory", tc.size, tc.limit, mem)
 		}
 		mem.Free()
 	}

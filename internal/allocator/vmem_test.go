@@ -18,18 +18,18 @@ func newVirtualMemory(t *testing.T, size int) *virtualMemory {
 }
 
 func TestAllocate(t *testing.T) {
-	for _, initSize := range []uint64{0, pageSize} {
-		mem := allocate(initSize, 4*pageSize)
+	for _, size := range []uint64{0, pageSize} {
+		mem := allocate(size, 4*pageSize)
 		vm, ok := mem.(*virtualMemory)
 		if !ok {
-			t.Fatalf("allocate(%d, %d): got %T, want *virtualMemory", initSize, 4*pageSize, mem)
+			t.Fatalf("allocate(%d, %d): got %T, want *virtualMemory", size, 4*pageSize, mem)
 		}
-		if uint64(len(vm.buf)) != initSize {
-			t.Errorf("allocate(%d, %d): len(buf) = %d, want %d", initSize, 4*pageSize, len(vm.buf), initSize)
+		if uint64(len(vm.buf)) != size {
+			t.Errorf("allocate(%d, %d): len(buf) = %d, want %d", size, 4*pageSize, len(vm.buf), size)
 		}
-		if initSize > 0 {
-			b := vm.Reallocate(initSize)
-			b[0], b[initSize-1] = 1, 2
+		if size > 0 {
+			b := vm.Reallocate(size)
+			b[0], b[size-1] = 1, 2
 		}
 		mem.Free()
 	}
