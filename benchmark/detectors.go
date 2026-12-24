@@ -67,19 +67,11 @@ func newNativeDetector() (detector, error) {
 
 func (*nativeDetector) Close() error { return nil }
 
-type rawPoint struct {
-	X, Y int16
-}
-
 // rawFace is the layout of a face in the result buffer.
 type rawFace struct {
 	Score      int16 // from 0 to 100
 	X, Y, W, H int16
-	RightEye   rawPoint
-	LeftEye    rawPoint
-	Nose       rawPoint
-	RightMouth rawPoint
-	LeftMouth  rawPoint
+	Landmarks  [5]struct{ X, Y int16 }
 	_          int16 // unused
 }
 
@@ -110,20 +102,13 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	if _, err := binary.Decode(d.result[4:], binary.LittleEndian, raw); err != nil {
 		return nil, err
 	}
-	pt := func(p rawPoint) image.Point {
-		return image.Pt(int(p.X), int(p.Y))
-	}
 	faces := make([]facedetection.Face, n)
 	for i, r := range raw {
 		f := &faces[i]
 		f.Score = float64(r.Score) / 100
 		f.Rect = image.Rect(int(r.X), int(r.Y), int(r.X)+int(r.W), int(r.Y)+int(r.H))
-		f.Landmarks = facedetection.Landmarks{
-			RightEye:   pt(r.RightEye),
-			LeftEye:    pt(r.LeftEye),
-			Nose:       pt(r.Nose),
-			RightMouth: pt(r.RightMouth),
-			LeftMouth:  pt(r.LeftMouth),
+		for j, p := range r.Landmarks {
+			f.Landmarks[j] = image.Pt(int(p.X), int(p.Y))
 		}
 	}
 	return faces, nil
