@@ -157,6 +157,14 @@ func TestDetectImageSize(t *testing.T) {
 	}
 }
 
+// The largest images that the module can process must not be rejected.
+func TestCheckImageLargest(t *testing.T) {
+	img := &image.Gray{Rect: image.Rect(0, 0, 8192, 4064)}
+	if err := checkImage(img); err != nil {
+		t.Errorf("got error %v, want nil", err)
+	}
+}
+
 // The coordinates of a face must be relative to the origin of the image, even
 // if its bounds do not start there.
 func TestDetectBoundsOffset(t *testing.T) {
@@ -246,6 +254,10 @@ func TestDetectorInvalidImage(t *testing.T) {
 	d := newTestDetector(t)
 	if _, err := d.Detect(nil); !errors.Is(err, ErrEmptyImage) {
 		t.Errorf("Detect(nil): got error %v, want %v", err, ErrEmptyImage)
+	}
+	large := &image.Gray{Rect: image.Rect(0, 0, 32768, 1)}
+	if _, err := d.Detect(large); !errors.Is(err, ErrImageTooLarge) {
+		t.Errorf("Detect(large): got error %v, want %v", err, ErrImageTooLarge)
 	}
 
 	img := readImage(t, "testdata/astronaut.jpg")

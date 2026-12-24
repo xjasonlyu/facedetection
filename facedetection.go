@@ -18,11 +18,11 @@ var (
 	// not created by [New].
 	ErrClosed = errors.New("facedetection: detector is closed")
 
-	// ErrEmptyImage is returned when the input image is nil or has empty bounds.
+	// ErrEmptyImage is returned if the image is nil or has empty bounds.
 	ErrEmptyImage = errors.New("facedetection: empty image")
 
-	// ErrImageTooLarge is returned when the input image is wider or taller than
-	// 32767 pixels, or has more than about 33 megapixels.
+	// ErrImageTooLarge is returned if the image is wider or taller than 32767
+	// pixels, or has more than about 33 megapixels.
 	ErrImageTooLarge = errors.New("facedetection: image too large")
 )
 
@@ -43,9 +43,8 @@ type Face struct {
 // Detect returns the faces in img in descending order of score. It returns an
 // empty slice if there are none.
 //
-// It returns [ErrEmptyImage] if img is nil or empty, or [ErrImageTooLarge] if
-// its width or height exceeds 32767 pixels or it has more than about 33
-// megapixels.
+// It returns [ErrEmptyImage] if img is nil or empty, and [ErrImageTooLarge] if
+// img is too large.
 //
 // Detect does not scale img, and its time and memory grow with the number of
 // pixels. A 12-megapixel photo can take over a gigabyte, or several where the
