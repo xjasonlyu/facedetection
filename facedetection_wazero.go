@@ -38,8 +38,12 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	return r, m
 })
 
-// detector implements [Detector].
-type detector struct {
+// A Detector detects faces in images. It reuses its memory between calls.
+// A Detector must be created with [New].
+//
+// A Detector is not safe for concurrent use by multiple goroutines.
+// Use one Detector per goroutine instead.
+type Detector struct {
 	// mu serializes Detect and Close so a concurrent Close waits for Detect
 	// to finish.
 	mu                       sync.Mutex
@@ -47,11 +51,18 @@ type detector struct {
 	malloc, free, facedetect api.Function
 }
 
-// newDetector returns a new detector with its own instance of the module. The
-// runtime keeps a reference to the instance until it is closed.
-func newDetector() (Detector, error) {
+// New returns a new [Detector].
+//
+// It is the caller's responsibility to call [Detector.Close] when done. On most
+// 64-bit platforms, the memory of a Detector is not on the Go heap, so it does
+// not count toward GOMEMLIMIT or appear in heap profiles.
+//
+// New panics if the embedded WebAssembly module cannot be compiled.
+func New() (*Detector, error) {
 	r, m := loadWasm()
-	// The module is a WASI reactor, so _initialize must run before any export.
+	// Each detector gets its own module instance; the runtime keeps a reference
+	// until it is closed. The module is a WASI reactor, so _initialize must run
+	// before any export.
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
@@ -60,7 +71,7 @@ func newDetector() (Detector, error) {
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
 	}
-	return &detector{
+	return &Detector{
 		mod:        mod,
 		malloc:     mod.ExportedFunction("malloc"),
 		free:       mod.ExportedFunction("free"),
@@ -68,15 +79,19 @@ func newDetector() (Detector, error) {
 	}, nil
 }
 
-func (d *detector) Detect(img image.Image) (faces []Face, err error) {
-	if err := checkImage(img); err != nil {
-		return nil, err
-	}
-
+// Detect returns the faces in img. See the function [Detect] for details.
+//
+// The Detector remains usable after [ErrEmptyImage] and [ErrImageTooLarge].
+// After any other error, it is closed and the caller must create a new one.
+// Calling Detect on a closed Detector returns [ErrClosed].
+func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.mod.IsClosed() {
-		return nil, errors.New("facedetection: detector is closed")
+	if d.mod == nil {
+		return nil, ErrClosed
+	}
+	if err := checkImage(img); err != nil {
+		return nil, err
 	}
 
 	defer func() {
@@ -96,19 +111,29 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 	return faces, nil
 }
 
-func (d *detector) Close() error {
+// Close releases the memory held by the Detector. After Close is called,
+// [Detector.Detect] returns [ErrClosed]. It is safe to call Close more than once.
+func (d *Detector) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.closeLocked()
 }
 
-func (d *detector) closeLocked() error {
-	return d.mod.Close(context.Background())
+func (d *Detector) closeLocked() error {
+	if d.mod == nil {
+		return nil
+	}
+	mod := d.mod
+	d.mod = nil
+	d.malloc = nil
+	d.free = nil
+	d.facedetect = nil
+	return mod.Close(context.Background())
 }
 
 // detect calls facedetect_hw_cnn on img. On error, the caller must close the
 // module to release the buffer, because calling free is not safe after a trap.
-func (d *detector) detect(img image.Image) ([]Face, error) {
+func (d *Detector) detect(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	size := uint64(width) * uint64(height) * 3

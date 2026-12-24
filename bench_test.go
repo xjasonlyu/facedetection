@@ -53,7 +53,7 @@ func BenchmarkDetector(b *testing.B) {
 
 func BenchmarkDetectorParallel(b *testing.B) {
 	benchmarkImages(b, func(b *testing.B, img image.Image) {
-		detectors := make(chan *detector, runtime.GOMAXPROCS(0))
+		detectors := make(chan *Detector, runtime.GOMAXPROCS(0))
 		for range cap(detectors) {
 			d := newTestDetector(b)
 			if _, err := d.Detect(img); err != nil { // grow the memory

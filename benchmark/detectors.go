@@ -114,7 +114,7 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	return faces, nil
 }
 
-type wasmDetector struct{ facedetection.Detector }
+type wasmDetector struct{ *facedetection.Detector }
 
 func newWasmDetector() (detector, error) {
 	d, err := facedetection.New()

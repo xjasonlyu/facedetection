@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/binary"
+	"errors"
 	"image"
 	"image/color"
 	"image/draw"
@@ -41,14 +42,14 @@ func mustDetect(t *testing.T, img image.Image) []Face {
 }
 
 // newTestDetector returns a new detector that is closed when the test ends.
-func newTestDetector(t testing.TB) *detector {
+func newTestDetector(t testing.TB) *Detector {
 	t.Helper()
 	d, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return d.(*detector)
+	return d
 }
 
 // near reports whether p and q are at most 4 pixels apart.
@@ -136,22 +137,31 @@ func TestDetectImageSize(t *testing.T) {
 	tests := []struct {
 		name    string
 		img     image.Image
-		wantErr bool
+		wantErr error
 	}{
-		{"nil", nil, true},
-		{"empty", image.NewGray(image.Rect(0, 0, 0, 0)), true},
-		{"widest", image.NewGray(image.Rect(0, 0, 32767, 1)), false},
-		{"tallest", image.NewGray(image.Rect(0, 0, 1, 32767)), false},
-		{"too wide", image.NewGray(image.Rect(0, 0, 32768, 1)), true},
-		{"too tall", image.NewGray(image.Rect(0, 0, 1, 32768)), true},
+		{"nil", nil, ErrEmptyImage},
+		{"empty", image.NewGray(image.Rect(0, 0, 0, 0)), ErrEmptyImage},
+		{"widest", image.NewGray(image.Rect(0, 0, 32767, 1)), nil},
+		{"tallest", image.NewGray(image.Rect(0, 0, 1, 32767)), nil},
+		{"too wide", image.NewGray(image.Rect(0, 0, 32768, 1)), ErrImageTooLarge},
+		{"too tall", image.NewGray(image.Rect(0, 0, 1, 32768)), ErrImageTooLarge},
+		{"too many pixels", &image.Gray{Rect: image.Rect(0, 0, 8192, 4065)}, ErrImageTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := Detect(tt.img)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("got error %v, want error: %v", err, tt.wantErr)
+			if !errors.Is(err, tt.wantErr) {
+				t.Errorf("got error %v, want %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+// The largest images that the module can process must not be rejected.
+func TestCheckImageLargest(t *testing.T) {
+	img := &image.Gray{Rect: image.Rect(0, 0, 8192, 4064)}
+	if err := checkImage(img); err != nil {
+		t.Errorf("got error %v, want nil", err)
 	}
 }
 
@@ -222,7 +232,7 @@ func TestDetectorMemory(t *testing.T) {
 		image.NewGray(image.Rect(0, 0, 100, 100)),
 		image.NewGray(image.Rect(0, 0, 400, 300)),
 	}
-	detect := func(rounds int) (size uint32) {
+	detect := func(rounds int) uint32 {
 		for range rounds {
 			for _, img := range images {
 				if _, err := d.Detect(img); err != nil {
@@ -242,8 +252,12 @@ func TestDetectorMemory(t *testing.T) {
 // An invalid image must not close the detector or affect the next results.
 func TestDetectorInvalidImage(t *testing.T) {
 	d := newTestDetector(t)
-	if _, err := d.Detect(nil); err == nil {
-		t.Error("Detect(nil) succeeded, want an error")
+	if _, err := d.Detect(nil); !errors.Is(err, ErrEmptyImage) {
+		t.Errorf("Detect(nil): got error %v, want %v", err, ErrEmptyImage)
+	}
+	large := &image.Gray{Rect: image.Rect(0, 0, 32768, 1)}
+	if _, err := d.Detect(large); !errors.Is(err, ErrImageTooLarge) {
+		t.Errorf("Detect(large): got error %v, want %v", err, ErrImageTooLarge)
 	}
 
 	img := readImage(t, "testdata/astronaut.jpg")
@@ -272,8 +286,8 @@ func TestDetectorTrap(t *testing.T) {
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
-		t.Error("the detector is not closed")
+	if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect after a trap: got error %v, want %v", err, ErrClosed)
 	}
 }
 
@@ -285,20 +299,36 @@ func TestDetectorPanic(t *testing.T) {
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
-		t.Error("the detector is not closed")
+	if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect after a panic: got error %v, want %v", err, ErrClosed)
 	}
 }
 
 func TestDetectorClose(t *testing.T) {
 	d := newTestDetector(t)
+	mod := d.mod
 	for range 2 {
 		if err := d.Close(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Detect(readImage(t, "testdata/astronaut.jpg")); err == nil {
-		t.Error("Detect succeeded after Close, want an error")
+	if !mod.IsClosed() {
+		t.Error("the module is not closed")
+	}
+	for _, img := range []image.Image{readImage(t, "testdata/astronaut.jpg"), nil} {
+		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+			t.Errorf("Detect after Close: got error %v, want %v", err, ErrClosed)
+		}
+	}
+}
+
+func TestDetectorZeroValue(t *testing.T) {
+	var d Detector
+	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 10, 10))); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect on zero Detector: got error %v, want %v", err, ErrClosed)
+	}
+	if err := d.Close(); err != nil {
+		t.Errorf("Close on zero Detector: got error %v, want nil", err)
 	}
 }
 
