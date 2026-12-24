@@ -20,8 +20,8 @@ var wasmBinary []byte
 
 // Constants from facedetect_hw.h.
 const (
-	resultSize = 0x9000 // size of the result buffer
-	maxFaces   = 1024   // maximum number of faces in it
+	resultBufSize = 0x9000 // size of the result buffer
+	maxFaces      = 1024   // maximum number of faces in it
 )
 
 // loadWasm returns the runtime and the compiled module, which all detectors
@@ -39,6 +39,8 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 
 // detector implements [Detector].
 type detector struct {
+	// mu serializes Detect and Close so a concurrent Close waits for Detect
+	// to finish.
 	mu                       sync.Mutex
 	mod                      api.Module
 	malloc, free, facedetect api.Function
@@ -52,7 +54,7 @@ func newDetector() (Detector, error) {
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
-	ctx := allocator.NewContext(context.Background())
+	ctx := allocator.WithMemory(context.Background())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
@@ -83,7 +85,7 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 		}
 		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
-			d.close()
+			_ = d.closeLocked()
 		}
 	}()
 
@@ -96,10 +98,10 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 func (d *detector) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.close()
+	return d.closeLocked()
 }
 
-func (d *detector) close() error {
+func (d *detector) closeLocked() error {
 	return d.mod.Close(context.Background())
 }
 
@@ -108,34 +110,34 @@ func (d *detector) close() error {
 func (d *detector) detect(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
-	size := width * height * 3
+	size := uint64(width) * uint64(height) * 3
 
 	// The buffer holds the result followed by the pixels.
-	res, err := d.malloc.Call(ctx, uint64(resultSize+size))
+	res, err := d.malloc.Call(ctx, resultBufSize+size)
 	if err != nil {
 		return nil, fmt.Errorf("malloc: %w", err)
 	}
-	result := uint32(res[0])
-	if result == 0 {
+	resultPtr := uint32(res[0])
+	if resultPtr == 0 {
 		return nil, errors.New("malloc: out of memory")
 	}
-	pixels := result + resultSize
+	pixelsPtr := resultPtr + resultBufSize
 
 	// bgr is a view of the module's memory, not a copy.
-	bgr, ok := d.mod.Memory().Read(pixels, uint32(size))
+	bgr, ok := d.mod.Memory().Read(pixelsPtr, uint32(size))
 	if !ok {
 		return nil, errors.New("image buffer out of range")
 	}
 	writeBGR(bgr, img)
 
 	_, err = d.facedetect.Call(ctx,
-		uint64(result), uint64(pixels), uint64(width), uint64(height), uint64(width*3))
+		uint64(resultPtr), uint64(pixelsPtr), uint64(width), uint64(height), uint64(width*3))
 	if err != nil {
 		return nil, fmt.Errorf("facedetect_hw_cnn: %w", err)
 	}
 
 	// buf is also a view, so parse it before calling free.
-	buf, ok := d.mod.Memory().Read(result, resultSize)
+	buf, ok := d.mod.Memory().Read(resultPtr, resultBufSize)
 	if !ok {
 		return nil, errors.New("result buffer out of range")
 	}
@@ -143,7 +145,7 @@ func (d *detector) detect(img image.Image) ([]Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := d.free.Call(ctx, uint64(result)); err != nil {
+	if _, err := d.free.Call(ctx, uint64(resultPtr)); err != nil {
 		return nil, fmt.Errorf("free: %w", err)
 	}
 	return faces, nil

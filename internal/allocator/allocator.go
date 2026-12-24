@@ -7,10 +7,10 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// NewContext returns a copy of ctx configured so modules instantiated with it
+// WithMemory returns a copy of ctx configured so modules instantiated with it
 // grow their linear memory in place without copying. Where address space for
 // the maximum size cannot be reserved, such as on 32-bit platforms, the memory
 // falls back to the Go heap.
-func NewContext(ctx context.Context) context.Context {
+func WithMemory(ctx context.Context) context.Context {
 	return experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(allocate))
 }
