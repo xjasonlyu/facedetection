@@ -36,10 +36,9 @@ type photo struct {
 	faces  [][]facedetection.Face // by library
 }
 
-// A heightRange limits the evaluation to faces of min to max-1 pixels.
 type heightRange struct {
 	name     string
-	min, max int
+	min, max int // max is exclusive
 }
 
 var heightRanges = []heightRange{
@@ -89,25 +88,20 @@ func readLabels() ([]photo, error) {
 	return parseLabels(f)
 }
 
-// parseLabels reads a file name, the number of faces, and one line per face for
-// each image. An image without faces still has one line.
 func parseLabels(r io.Reader) ([]photo, error) {
 	var photos []photo
-	s := bufio.NewScanner(r)
-	for s.Scan() {
-		p := photo{name: strings.TrimSpace(s.Text())}
-		if p.name == "" {
-			continue
-		}
+	br := bufio.NewReader(r)
+	for {
+		var p photo
 		var n int
-		s.Scan()
-		if _, err := fmt.Sscan(s.Text(), &n); err != nil {
-			return nil, fmt.Errorf("%s: %w", p.name, err)
+		if _, err := fmt.Fscan(br, &p.name, &n); err == io.EOF {
+			return photos, nil
+		} else if err != nil {
+			return nil, err
 		}
-		for range max(n, 1) {
-			s.Scan()
-			var x, y, w, h, blur, expression, illumination, invalid int
-			_, err := fmt.Sscan(s.Text(), &x, &y, &w, &h, &blur, &expression, &illumination, &invalid)
+		for range max(n, 1) { // a photo without faces still has a line
+			var x, y, w, h, invalid, skip int
+			_, err := fmt.Fscan(br, &x, &y, &w, &h, &skip, &skip, &skip, &invalid, &skip, &skip)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", p.name, err)
 			}
@@ -117,7 +111,6 @@ func parseLabels(r io.Reader) ([]photo, error) {
 		}
 		photos = append(photos, p)
 	}
-	return photos, s.Err()
 }
 
 func detectAll(photos []photo, libs []library) error {
@@ -145,7 +138,6 @@ func detectAll(photos []photo, libs []library) error {
 	return <-errs
 }
 
-// detectNext processes photos until none are left.
 func detectNext(photos []photo, libs []library, z *zip.Reader, next *atomic.Int64) error {
 	detectors := make([]detector, len(libs))
 	for i, l := range libs {
@@ -214,12 +206,10 @@ type detection struct {
 	correct bool
 }
 
-// match compares the faces found in an image with its labels. Each label counts
-// once, for the face with the highest score. Faces are left out if they match
-// an ignored label, or match nothing and are outside r.
+// match leaves out faces whose label is ignored or outside r.
 func match(faces []facedetection.Face, labels []label, r heightRange, minIoU float64) []detection {
-	faces = slices.Clone(faces)
-	slices.SortStableFunc(faces, func(a, b facedetection.Face) int { return cmp.Compare(b.Score, a.Score) })
+	faces = slices.SortedStableFunc(slices.Values(faces),
+		func(a, b facedetection.Face) int { return cmp.Compare(b.Score, a.Score) })
 
 	var ds []detection
 	used := make([]bool, len(labels))
@@ -252,50 +242,47 @@ func iou(a, b image.Rectangle) float64 {
 	return both / (area(a) + area(b) - both)
 }
 
-// curve calls f with the number of correct and wrong detections at each score,
-// from the highest to the lowest.
-func curve(ds []detection, f func(correct, wrong int)) {
+type point struct{ correct, wrong int }
+
+// curve returns the number of detections down to each distinct score.
+func curve(ds []detection) []point {
 	ds = slices.SortedFunc(slices.Values(ds), func(a, b detection) int { return cmp.Compare(b.score, a.score) })
-	var correct, wrong int
+	var points []point
+	var p point
 	for i, d := range ds {
 		if d.correct {
-			correct++
+			p.correct++
 		} else {
-			wrong++
+			p.wrong++
 		}
 		if i == len(ds)-1 || ds[i+1].score != d.score {
-			f(correct, wrong)
+			points = append(points, p)
 		}
 	}
+	return points
 }
 
-// averagePrecision returns the area under the precision-recall curve, using the
-// best precision at the same or a higher recall.
+// averagePrecision returns the area under the precision-recall curve.
 func averagePrecision(ds []detection, total int) float64 {
-	var recall, precision []float64
-	curve(ds, func(correct, wrong int) {
-		recall = append(recall, float64(correct)/float64(total))
-		precision = append(precision, float64(correct)/float64(correct+wrong))
-	})
-	var ap, best float64
-	for i := len(recall) - 1; i >= 0; i-- {
-		best = max(best, precision[i])
-		previous := 0.0
+	points := curve(ds)
+	var sum, best float64
+	for i, p := range slices.Backward(points) {
+		best = max(best, float64(p.correct)/float64(p.correct+p.wrong))
 		if i > 0 {
-			previous = recall[i-1]
+			p.correct -= points[i-1].correct
 		}
-		ap += (recall[i] - previous) * best
+		sum += best * float64(p.correct)
 	}
-	return ap
+	return sum / float64(total)
 }
 
-// recallAt returns the best recall with at most maxWrong wrong detections.
+// recallAt returns the recall with at most maxWrong wrong detections.
 func recallAt(ds []detection, total, maxWrong int) float64 {
-	var best int
-	curve(ds, func(correct, wrong int) {
-		if wrong <= maxWrong {
-			best = correct
+	var correct int
+	for _, p := range curve(ds) {
+		if p.wrong <= maxWrong {
+			correct = p.correct
 		}
-	})
-	return float64(best) / float64(total)
+	}
+	return float64(correct) / float64(total)
 }
