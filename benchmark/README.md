@@ -7,19 +7,19 @@ This compares the speed, memory and accuracy of facedetection with two other lib
 
 ## Run
 
-You need macOS or Linux, with Go, Git 2.49 or later, a C++ compiler, and curl. The first run downloads the source of libfacedetection.
+Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of libfacedetection and Highway and builds the native shared library.
 
 ```bash
 make run
 ```
 
-Use `ARGS` to pass options, such as `make run ARGS="-rounds 10 -time 2s"`. `make test` checks that the libraries find the same faces.
+Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`. `make test` checks that the libraries find the same faces.
 
 ```bash
 make accuracy
 ```
 
-This measures the accuracy instead. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+This measures accuracy instead and requires `curl`. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
 
 ## Results
 
