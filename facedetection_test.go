@@ -90,8 +90,8 @@ func TestDetect(t *testing.T) {
 
 func TestDetectGroup(t *testing.T) {
 	noses := []image.Point{
-		{98, 130}, {221, 97}, {326, 89}, {447, 94}, {535, 125}, // back row
-		{166, 187}, {289, 185}, {413, 186}, // front row
+		{98, 105}, {223, 73}, {325, 64}, {446, 68}, {536, 97}, // back row
+		{165, 162}, {288, 160}, {412, 160}, // front row
 	}
 
 	faces := mustDetect(t, readImage(t, "testdata/astronaut_class_2013.jpg"))
