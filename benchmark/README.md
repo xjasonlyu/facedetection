@@ -2,7 +2,7 @@
 
 This compares the speed, memory and accuracy of facedetection with two other libraries:
 
-- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same source as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs.
+- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the same commit as the Wasm module but without its kernel patch, and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs.
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
 
 ## Run
@@ -29,23 +29,23 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 | Image | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
-| 320x240, 1 thread | 2.64 ms / 378 FPS | 6.40 ms / 156 FPS | 9.03 ms / 111 FPS |
-| 640x480, 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
-| 1920x1080, 1 thread | 67.86 ms / 15 FPS | 164.62 ms / 6 FPS | 390.70 ms / 3 FPS |
-| 320x240, 10 threads | 2240 FPS | 891 FPS | 700 FPS |
-| 640x480, 10 threads | 560 FPS | 240 FPS | 141 FPS |
-| 1920x1080, 10 threads | 80 FPS | 35 FPS | 17 FPS |
+| 320x240, 1 thread | 2.67 ms / 374 FPS | 4.11 ms / 243 FPS | 9.01 ms / 111 FPS |
+| 640x480, 1 thread | 9.96 ms / 100 FPS | 15.21 ms / 66 FPS | 46.13 ms / 22 FPS |
+| 1920x1080, 1 thread | 68.30 ms / 15 FPS | 103.07 ms / 10 FPS | 389.63 ms / 3 FPS |
+| 320x240, 10 threads | 2233 FPS | 1327 FPS | 703 FPS |
+| 640x480, 10 threads | 557 FPS | 350 FPS | 140 FPS |
+| 1920x1080, 10 threads | 82 FPS | 52 FPS | 17 FPS |
 
 ### Peak memory
 
 | Image | libfacedetection | facedetection | pigo | baseline |
 |---|---:|---:|---:|---:|
-| 320x240, 1 thread | 17 MiB | 24 MiB | 14 MiB | 7 MiB |
-| 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
-| 1920x1080, 1 thread | 245 MiB | 254 MiB | 34 MiB | 18 MiB |
-| 320x240, 10 threads | 100 MiB | 123 MiB | 20 MiB | 8 MiB |
-| 640x480, 10 threads | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
-| 1920x1080, 10 threads | 2257 MiB | 2334 MiB | 94 MiB | 19 MiB |
+| 320x240, 1 thread | 17 MiB | 26 MiB | 14 MiB | 7 MiB |
+| 640x480, 1 thread | 43 MiB | 51 MiB | 14 MiB | 8 MiB |
+| 1920x1080, 1 thread | 245 MiB | 256 MiB | 35 MiB | 19 MiB |
+| 320x240, 10 threads | 100 MiB | 126 MiB | 20 MiB | 8 MiB |
+| 640x480, 10 threads | 344 MiB | 373 MiB | 29 MiB | 9 MiB |
+| 1920x1080, 10 threads | 2257 MiB | 2335 MiB | 91 MiB | 19 MiB |
 
 ### Average precision at IoU 0.5
 

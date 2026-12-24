@@ -18,6 +18,10 @@ SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
+# Kernels adapted to how wazero checks memory bounds.
+KERNELS = $(FDT)/highway/src/hw_kernels_hw.cpp
+PATCHED_KERNELS = $(BUILD)/hw_kernels_hw.cpp
+
 CXXFLAGS = \
 	--target=wasm32-wasi \
 	-std=c++17 \
@@ -48,7 +52,8 @@ $(HWY):
 	$(GIT_CLONE) --revision=$(HWY_COMMIT) $(HWY_REPO) $@
 
 $(WASM): $(FDT) $(HWY)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(SOURCES)
+	patch -s -o $(PATCHED_KERNELS) $(KERNELS) hw_kernels_hw.patch
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(subst $(KERNELS),$(PATCHED_KERNELS),$(SOURCES))
 
 clean:
 	rm -rf $(BUILD)

@@ -65,16 +65,16 @@ This is how it compares with the original C++ library and [pigo](https://github.
 
 | | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
-| 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
-| 10 threads | 560 FPS | 240 FPS | 141 FPS |
-| Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
+| 1 thread | 9.96 ms / 100 FPS | 15.21 ms / 66 FPS | 46.13 ms / 22 FPS |
+| 10 threads | 557 FPS | 350 FPS | 140 FPS |
+| Peak memory, 1 thread | 43 MiB | 51 MiB | 14 MiB |
 | Average precision | 84.0% | 84.0% | 36.5% |
 
 Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), for faces at least 20 pixels tall. See [benchmark/README.md](benchmark/README.md) for more results and how to run it yourself.
 
 ## Building the Wasm module
 
-`lib/libfacedetection.wasm` is compiled from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway) with Zig (`make -C lib`). CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/libfacedetection.wasm` is compiled from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway) with Zig (`make -C lib`). A small patch to the convolution kernels makes them faster in wazero without changing the results. CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
