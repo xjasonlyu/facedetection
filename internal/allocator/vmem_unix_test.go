@@ -12,7 +12,7 @@ func TestVirtualMemoryCommitError(t *testing.T) {
 		t.Skip("mprotect rounds unaligned addresses on this OS")
 	}
 
-	base := newVirtualMemory(t, 3*pageSize)
+	base := reserveMemory(t, 3*pageSize)
 	b := base.Reallocate(pageSize)
 	b[0] = 42
 

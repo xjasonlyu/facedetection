@@ -2,10 +2,14 @@
 
 package allocator
 
-import "github.com/tetratelabs/wazero/experimental"
+import (
+	"errors"
 
-// allocate returns a memory on the Go heap on platforms that do not reserve
-// address space.
-func allocate(_, _ uint64) experimental.LinearMemory {
-	return new(heapMemory)
+	"github.com/tetratelabs/wazero/experimental"
+)
+
+// newVirtualMemory always fails, because reserving address space is not
+// supported on this platform.
+func newVirtualMemory(_, _ uint64) (experimental.LinearMemory, error) {
+	return nil, errors.ErrUnsupported
 }
