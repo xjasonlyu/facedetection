@@ -2,9 +2,16 @@
 
 package allocator
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 func TestVirtualMemoryCommitError(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("mprotect rounds unaligned addresses on this OS")
+	}
+
 	base := newVirtualMemory(t, 3*pageSize)
 	b := base.Reallocate(pageSize)
 	b[0] = 42
@@ -19,8 +26,12 @@ func TestVirtualMemoryCommitError(t *testing.T) {
 		t.Errorf("len(buf) = %d, want %d", len(mem.buf), pageSize-1)
 	}
 	// The memory must stay usable at its old size and keep its content.
-	if got := mem.Reallocate(pageSize - 1); len(got) != pageSize-1 || got[0] != 42 {
-		t.Errorf("got len=%d got[0]=%d, want len=%d got[0]=42", len(got), got[0], pageSize-1)
+	got := mem.Reallocate(pageSize - 1)
+	if len(got) != pageSize-1 {
+		t.Fatalf("got %d bytes, want %d", len(got), pageSize-1)
+	}
+	if got[0] != 42 {
+		t.Errorf("got[0] = %d, want 42", got[0])
 	}
 }
 
