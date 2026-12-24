@@ -54,7 +54,7 @@ type Detector struct {
 //
 // It is the caller's responsibility to call [Detector.Close] when done. On most
 // 64-bit platforms, the memory of a Detector is not on the Go heap, so it does
-// not count towards GOMEMLIMIT or appear in heap profiles.
+// not count toward GOMEMLIMIT or appear in heap profiles.
 //
 // New panics if the embedded WebAssembly module cannot be compiled.
 func New() (*Detector, error) {

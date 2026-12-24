@@ -245,7 +245,7 @@ func TestDetectorMemory(t *testing.T) {
 func TestDetectorInvalidImage(t *testing.T) {
 	d := newTestDetector(t)
 	if _, err := d.Detect(nil); !errors.Is(err, ErrEmptyImage) {
-		t.Errorf("Detect(nil) error = %v, want %v", err, ErrEmptyImage)
+		t.Errorf("Detect(nil): got error %v, want %v", err, ErrEmptyImage)
 	}
 
 	img := readImage(t, "testdata/astronaut.jpg")
@@ -303,7 +303,7 @@ func TestDetectorClose(t *testing.T) {
 	}
 	for _, img := range []image.Image{readImage(t, "testdata/astronaut.jpg"), nil} {
 		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
-			t.Errorf("Detect after Close error = %v, want %v", err, ErrClosed)
+			t.Errorf("Detect after Close: got error %v, want %v", err, ErrClosed)
 		}
 	}
 }
@@ -311,10 +311,10 @@ func TestDetectorClose(t *testing.T) {
 func TestDetectorZeroValue(t *testing.T) {
 	var d Detector
 	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 10, 10))); !errors.Is(err, ErrClosed) {
-		t.Errorf("Detect on zero Detector error = %v, want %v", err, ErrClosed)
+		t.Errorf("Detect on zero Detector: got error %v, want %v", err, ErrClosed)
 	}
 	if err := d.Close(); err != nil {
-		t.Errorf("Close on zero Detector error = %v, want nil", err)
+		t.Errorf("Close on zero Detector: got error %v, want nil", err)
 	}
 }
 
