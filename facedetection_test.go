@@ -52,25 +52,25 @@ func newTestDetector(t testing.TB) *detector {
 	return d.(*detector)
 }
 
-// near reports whether p and q are at most 8 pixels apart.
+// near reports whether p and q are at most 4 pixels apart.
 func near(p, q image.Point) bool {
 	d := p.Sub(q)
-	return d.X*d.X+d.Y*d.Y <= 8*8
+	return d.X*d.X+d.Y*d.Y <= 4*4
 }
 
 func TestDetect(t *testing.T) {
 	want := Face{
-		Rect: image.Rect(137, 156, 385, 456),
+		Rect: image.Rect(99, 72, 227, 219),
 		Landmarks: [5]image.Point{
-			{206, 264}, // right eye
-			{323, 269}, // left eye
-			{263, 333}, // nose tip
-			{204, 369}, // right mouth corner
-			{316, 373}, // left mouth corner
+			{134, 126}, // right eye
+			{192, 129}, // left eye
+			{162, 157}, // nose tip
+			{134, 179}, // right mouth corner
+			{185, 182}, // left mouth corner
 		},
 	}
 
-	faces := mustDetect(t, readImage(t, "testdata/single.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/astronaut.jpg"))
 	if len(faces) != 1 {
 		t.Fatalf("got %d faces, want 1: %+v", len(faces), faces)
 	}
@@ -90,11 +90,11 @@ func TestDetect(t *testing.T) {
 
 func TestDetectGroup(t *testing.T) {
 	noses := []image.Point{
-		{201, 259}, {442, 196}, {650, 178}, {895, 186}, {1071, 252}, // back row
-		{335, 376}, {583, 372}, {825, 374}, // front row
+		{98, 130}, {221, 97}, {326, 89}, {447, 94}, {535, 125}, // back row
+		{166, 187}, {289, 185}, {413, 186}, // front row
 	}
 
-	faces := mustDetect(t, readImage(t, "testdata/group.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/astronauts_2013.jpg"))
 	if len(faces) != len(noses) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
@@ -115,7 +115,7 @@ func TestDetectGroup(t *testing.T) {
 
 // A photo of many people has small faces that are close together.
 func TestDetectCrowd(t *testing.T) {
-	faces := mustDetect(t, readImage(t, "testdata/crowd.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/astronauts_1998.jpg"))
 	if len(faces) != 31 {
 		t.Errorf("got %d faces, want 31: %+v", len(faces), faces)
 	}
@@ -159,7 +159,7 @@ func TestDetectImageSize(t *testing.T) {
 // The coordinates of a face must be relative to the origin of the image, even
 // if its bounds do not start there.
 func TestDetectBoundsOffset(t *testing.T) {
-	img := readImage(t, "testdata/single.jpg")
+	img := readImage(t, "testdata/astronaut.jpg")
 	offset := image.Pt(-30, 70)
 	moved := image.NewRGBA(img.Bounds().Add(offset))
 	draw.Draw(moved, moved.Rect, img, img.Bounds().Min, draw.Src)
@@ -178,7 +178,7 @@ func TestDetectBoundsOffset(t *testing.T) {
 }
 
 func TestDetectConcurrent(t *testing.T) {
-	img := readImage(t, "testdata/single.jpg")
+	img := readImage(t, "testdata/astronaut.jpg")
 	want := mustDetect(t, img)
 
 	var wg sync.WaitGroup
@@ -196,7 +196,7 @@ func TestDetectConcurrent(t *testing.T) {
 // An image must not affect the results for the next ones, whatever their size.
 func TestDetectorReuse(t *testing.T) {
 	d := newTestDetector(t)
-	sample := readImage(t, "testdata/single.jpg")
+	sample := readImage(t, "testdata/astronaut.jpg")
 	for i, img := range []image.Image{
 		sample,
 		image.NewGray(image.Rect(0, 0, 100, 100)),
@@ -219,7 +219,7 @@ func TestDetectorReuse(t *testing.T) {
 func TestDetectorMemory(t *testing.T) {
 	d := newTestDetector(t)
 	images := []image.Image{
-		readImage(t, "testdata/single.jpg"),
+		readImage(t, "testdata/astronaut.jpg"),
 		image.NewGray(image.Rect(0, 0, 100, 100)),
 		image.NewGray(image.Rect(0, 0, 400, 300)),
 	}
@@ -247,7 +247,7 @@ func TestDetectorInvalidImage(t *testing.T) {
 		t.Error("Detect(nil) succeeded, want an error")
 	}
 
-	img := readImage(t, "testdata/single.jpg")
+	img := readImage(t, "testdata/astronaut.jpg")
 	got, err := d.Detect(img)
 	if err != nil {
 		t.Fatal(err)
@@ -260,7 +260,7 @@ func TestDetectorInvalidImage(t *testing.T) {
 // A trap in the module must close the detector.
 func TestDetectorTrap(t *testing.T) {
 	d := newTestDetector(t)
-	img := readImage(t, "testdata/single.jpg")
+	img := readImage(t, "testdata/astronaut.jpg")
 	if _, err := d.Detect(img); err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestDetectorClose(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Detect(readImage(t, "testdata/single.jpg")); err == nil {
+	if _, err := d.Detect(readImage(t, "testdata/astronaut.jpg")); err == nil {
 		t.Error("Detect succeeded after Close, want an error")
 	}
 }
