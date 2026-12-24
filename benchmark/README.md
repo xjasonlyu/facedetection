@@ -2,7 +2,7 @@
 
 This compares the speed, memory, and accuracy of facedetection with two other libraries:
 
-- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the unmodified source of the same commit as the Wasm module (without the wazero-specific kernels in [lib/wazero_kernels.cpp](../lib/wazero_kernels.cpp)) and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs.
+- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). The Wasm module also replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp), so comparing the two shows roughly what running it as Wasm costs.
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
 
 ## Run

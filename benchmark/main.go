@@ -1,4 +1,4 @@
-// Command benchmark compares the speed, memory and accuracy of face detection
+// Command benchmark compares the speed, memory, and accuracy of face detection
 // libraries.
 package main
 
