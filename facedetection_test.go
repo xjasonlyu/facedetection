@@ -17,7 +17,7 @@ import (
 )
 
 // readImage returns the JPEG image in the named file.
-func readImage(t *testing.T, name string) image.Image {
+func readImage(t testing.TB, name string) image.Image {
 	t.Helper()
 	f, err := os.Open(name)
 	if err != nil {
@@ -42,7 +42,7 @@ func mustDetect(t *testing.T, img image.Image) []Face {
 }
 
 // newTestDetector returns a new detector that is closed when the test ends.
-func newTestDetector(t *testing.T) *detector {
+func newTestDetector(t testing.TB) *detector {
 	t.Helper()
 	d, err := New()
 	if err != nil {
