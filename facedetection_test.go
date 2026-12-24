@@ -294,13 +294,18 @@ func TestDetectorTrap(t *testing.T) {
 // A panic while reading an image must be returned as an error and close the
 // detector.
 func TestDetectorPanic(t *testing.T) {
-	d := newTestDetector(t)
-	img := &image.Gray{Stride: 100, Rect: image.Rect(0, 0, 100, 100)} // has no pixels
-	if _, err := d.Detect(img); err == nil {
-		t.Error("Detect succeeded, want an error")
-	}
-	if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
-		t.Errorf("Detect after a panic: got error %v, want %v", err, ErrClosed)
+	// These images have no pixels.
+	for _, img := range []image.Image{
+		&image.Gray{Stride: 100, Rect: image.Rect(0, 0, 100, 100)},
+		&image.RGBA{Stride: 400, Rect: image.Rect(0, 0, 100, 100)},
+	} {
+		d := newTestDetector(t)
+		if _, err := d.Detect(img); err == nil {
+			t.Errorf("%T: Detect succeeded, want an error", img)
+		}
+		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+			t.Errorf("%T: Detect after a panic: got error %v, want %v", img, err, ErrClosed)
+		}
 	}
 }
 
@@ -371,13 +376,25 @@ func TestWriteBGR(t *testing.T) {
 	img.SetRGBA(1, 1, color.RGBA{1, 2, 3, 255})
 	img.SetRGBA(2, 1, color.RGBA{4, 5, 6, 255})
 	img.SetRGBA(1, 2, color.RGBA{7, 8, 9, 255})
-	img.SetRGBA(2, 2, color.RGBA{10, 11, 12, 255})
-
-	got := make([]byte, 12)
-	writeBGR(got, img.SubImage(image.Rect(1, 1, 3, 3)))
+	img.SetRGBA(2, 2, color.RGBA{10, 11, 12, 128})
+	sub := img.SubImage(image.Rect(1, 1, 3, 3))
 	want := []byte{3, 2, 1, 6, 5, 4, 9, 8, 7, 12, 11, 10}
-	if !bytes.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+
+	tests := []struct {
+		name string
+		img  image.Image
+	}{
+		{"RGBA", sub},
+		{"other", struct{ image.Image }{sub}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := make([]byte, 12)
+			writeBGR(got, tt.img)
+			if !bytes.Equal(got, want) {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
 	}
 }
 
