@@ -64,6 +64,7 @@ func BenchmarkDetectorParallel(b *testing.B) {
 		b.ResetTimer()
 		b.RunParallel(func(pb *testing.PB) {
 			d := <-detectors
+			defer func() { detectors <- d }()
 			for pb.Next() {
 				if _, err := d.Detect(img); err != nil {
 					b.Error(err)
