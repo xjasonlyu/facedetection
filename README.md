@@ -9,10 +9,9 @@ A Go library for detecting faces and facial landmarks in images, with no cgo or 
 
 It embeds [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
 
-<p>
-  <img src="docs/astronaut.jpg" alt="Single face and five facial landmarks detected" width="49%">
-  <img src="docs/astronaut_class_2013.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="49%">
-</p>
+| Single face | Group photo |
+| :---: | :---: |
+| ![Single face and five facial landmarks detected](docs/astronaut.jpg) | ![Eight faces and facial landmarks detected in a group photo](docs/astronaut_class_2013.jpg) |
 
 ## Install
 
