@@ -1,4 +1,5 @@
-// Command benchmark compares the speed and memory of face detection libraries.
+// Command benchmark compares the speed, memory and accuracy of face detection
+// libraries.
 package main
 
 import (
@@ -8,6 +9,7 @@ import (
 	"image"
 	"image/draw"
 	"image/jpeg"
+	"io"
 	"log"
 	"os"
 	"os/exec"
@@ -22,7 +24,8 @@ import (
 var (
 	duration = flag.Duration("time", time.Second, "duration of each measurement")
 	rounds   = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
-	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded measurements")
+	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded and accuracy runs")
+	accuracy = flag.Bool("accuracy", false, "measure the accuracy instead of the speed and memory")
 	child    = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
 )
 
@@ -65,6 +68,13 @@ func main() {
 	if *rounds < 1 || *threads < 1 {
 		log.Fatal("-rounds and -threads must be at least 1")
 	}
+	if *accuracy {
+		if err := runAccuracy(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	results := make(map[benchCase][]result)
 	// Alternate between the libraries, so that a slowdown affects all of them.
 	for i := range *rounds {
@@ -169,7 +179,11 @@ func loadImage(name string) (*image.RGBA, error) {
 		return nil, err
 	}
 	defer f.Close()
-	src, err := jpeg.Decode(f)
+	return decodeImage(f)
+}
+
+func decodeImage(r io.Reader) (*image.RGBA, error) {
+	src, err := jpeg.Decode(r)
 	if err != nil {
 		return nil, err
 	}
