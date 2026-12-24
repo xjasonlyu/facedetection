@@ -83,7 +83,8 @@ func checkImage(img image.Image) error {
 		return ErrEmptyImage
 	}
 	size := img.Bounds().Size()
-	// The results have 16-bit coordinates.
+	// The results have 16-bit coordinates, and the module cannot allocate enough
+	// memory for maxAlignedPixels or more.
 	if size.X > math.MaxInt16 || size.Y > math.MaxInt16 ||
 		alignSide(size.X)*alignSide(size.Y) >= maxAlignedPixels {
 		return fmt.Errorf("%w: %dx%d", ErrImageTooLarge, size.X, size.Y)

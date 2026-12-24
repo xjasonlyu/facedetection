@@ -39,6 +39,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 })
 
 // A Detector detects faces in images. It reuses its memory between calls.
+// A Detector must be created with [New].
 //
 // A Detector is not safe for concurrent use by multiple goroutines.
 // Use one Detector per goroutine instead.
