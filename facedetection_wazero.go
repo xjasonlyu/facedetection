@@ -54,7 +54,7 @@ func newDetector() (Detector, error) {
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
-	ctx := allocator.WithMemory(context.Background())
+	ctx := allocator.NewContext(context.Background())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
