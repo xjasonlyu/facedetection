@@ -55,6 +55,16 @@ for _, img := range images {
 
 Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code. On other architectures it falls back to an interpreter, so detection still works but is much slower.
 
+This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go, for a 640x480 image on an Apple M5.
+
+| | libfacedetection | facedetection | pigo |
+|---|---:|---:|---:|
+| 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
+| 10 threads | 560 FPS | 240 FPS | 141 FPS |
+| Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
+
+The numbers don't say anything about accuracy. See [benchmark](benchmark) for other image sizes and how to run it yourself.
+
 ## License
 
 Copyright © 2026 Jason Lyu
