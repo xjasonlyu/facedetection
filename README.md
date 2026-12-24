@@ -1,6 +1,7 @@
 # facedetection
 
 [![CI](https://github.com/xjasonlyu/facedetection/actions/workflows/ci.yml/badge.svg)](https://github.com/xjasonlyu/facedetection/actions/workflows/ci.yml)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/xjasonlyu/facedetection)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/xjasonlyu/facedetection.svg)](https://pkg.go.dev/github.com/xjasonlyu/facedetection)
 [![License](https://img.shields.io/github/license/xjasonlyu/facedetection)](LICENSE)
 
@@ -10,11 +11,13 @@ Based on [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compile
 
 ## Install
 
+Requires Go 1.25 or later.
+
 ```bash
 go get -u github.com/xjasonlyu/facedetection
 ```
 
-## API
+## Usage
 
 Use `Detect` to find the faces in an image. Each face comes with a confidence score, a bounding box, and five facial landmarks.
 
@@ -48,7 +51,9 @@ for _, img := range images {
 }
 ```
 
-## Benchmark
+## Performance
+
+Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code. On other architectures it falls back to an interpreter, so detection still works but is much slower.
 
 This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go, for a 640x480 image on an Apple M5.
 
@@ -59,10 +64,6 @@ This is how it compares with the original C++ library and [pigo](https://github.
 | Peak memory, 1 thread | 53 MiB | 294 MiB | 33 MiB |
 
 See [benchmark](benchmark) for other image sizes and how to run it yourself.
-
-## Author
-
-- Jason Lyu ([@xjasonlyu](https://github.com/xjasonlyu))
 
 ## License
 

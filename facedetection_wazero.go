@@ -11,7 +11,8 @@ import (
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
+
+	"github.com/xjasonlyu/facedetection/internal/allocator"
 )
 
 //go:embed lib/libfacedetection.wasm
@@ -27,8 +28,8 @@ const (
 // share. They are created on first use and never closed.
 var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	ctx := context.Background()
-	r := wazero.NewRuntime(ctx)
-	wasi_snapshot_preview1.MustInstantiate(ctx, r)
+	r := wazero.NewRuntimeWithConfig(ctx,
+		wazero.NewRuntimeConfig().WithDebugInfoEnabled(false))
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
 		panic("facedetection: " + err.Error())
@@ -38,6 +39,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 
 // detector implements [Detector].
 type detector struct {
+	mu                       sync.Mutex
 	mod                      api.Module
 	malloc, free, facedetect api.Function
 }
@@ -46,11 +48,11 @@ type detector struct {
 // runtime keeps a reference to the instance until it is closed.
 func newDetector() (Detector, error) {
 	r, m := loadWasm()
-	ctx := context.Background()
 	// The module is a WASI reactor, so _initialize must run before any export.
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
+	ctx := allocator.NewContext(context.Background())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
@@ -67,6 +69,9 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 	if err := checkImage(img); err != nil {
 		return nil, err
 	}
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	if d.mod.IsClosed() {
 		return nil, errors.New("facedetection: detector is closed")
 	}
@@ -78,7 +83,7 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 		}
 		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
-			d.Close()
+			d.close()
 		}
 	}()
 
@@ -89,6 +94,12 @@ func (d *detector) Detect(img image.Image) (faces []Face, err error) {
 }
 
 func (d *detector) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.close()
+}
+
+func (d *detector) close() error {
 	return d.mod.Close(context.Background())
 }
 
