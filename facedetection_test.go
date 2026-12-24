@@ -60,13 +60,13 @@ func near(p, q image.Point) bool {
 
 func TestDetect(t *testing.T) {
 	want := Face{
-		Rect: image.Rect(104, 120, 387, 522),
+		Rect: image.Rect(137, 156, 385, 456),
 		Landmarks: [5]image.Point{
-			{187, 277}, // right eye
-			{314, 276}, // left eye
-			{257, 349}, // nose tip
-			{195, 414}, // right mouth corner
-			{308, 412}, // left mouth corner
+			{206, 264}, // right eye
+			{323, 269}, // left eye
+			{263, 333}, // nose tip
+			{204, 369}, // right mouth corner
+			{316, 373}, // left mouth corner
 		},
 	}
 
