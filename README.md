@@ -15,6 +15,8 @@ Based on [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compile
 go get -u github.com/xjasonlyu/facedetection
 ```
 
+Requires Go 1.25 or later.
+
 ## API
 
 Use `Detect` to find the faces in an image. Each face comes with a confidence score, a bounding box, and five facial landmarks.
