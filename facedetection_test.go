@@ -90,15 +90,13 @@ func TestDetect(t *testing.T) {
 
 func TestDetectGroup(t *testing.T) {
 	noses := []image.Point{
-		{309, 403}, {694, 307}, {1021, 282}, {1400, 293}, {1676, 392}, // back row
-		{520, 587}, {907, 579}, {1290, 578}, // front row
+		{292, 388}, {662, 296}, {976, 270}, {1343, 281}, {1606, 379}, // back row
+		{501, 565}, {873, 554}, {1242, 559}, // front row
 	}
 
 	faces := mustDetect(t, readImage(t, "testdata/group.jpg"))
-	// Leave out likely false positives.
-	likely := slices.DeleteFunc(slices.Clone(faces), func(f Face) bool { return f.Score < 0.5 })
-	if len(likely) != len(noses) {
-		t.Errorf("got %d faces, want %d: %+v", len(likely), len(noses), likely)
+	if len(faces) != len(noses) {
+		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
 	for _, nose := range noses {
 		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks[2], nose) })
