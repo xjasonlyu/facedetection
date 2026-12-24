@@ -17,7 +17,7 @@ go get -u github.com/xjasonlyu/facedetection
 
 Requires Go 1.25 or later.
 
-## API
+## Usage
 
 Use `Detect` to find the faces in an image. Each face comes with a confidence score, a bounding box, and five facial landmarks.
 
