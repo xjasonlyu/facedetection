@@ -9,3 +9,10 @@ import "github.com/tetratelabs/wazero/experimental"
 func New() experimental.MemoryAllocator {
 	return experimental.MemoryAllocatorFunc(allocate)
 }
+
+func allocate(size, limit uint64) experimental.LinearMemory {
+	if m := newVirtualMemory(size, limit); m != nil {
+		return m
+	}
+	return new(heapMemory)
+}
