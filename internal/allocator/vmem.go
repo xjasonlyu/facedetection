@@ -10,9 +10,10 @@ import (
 
 var _ experimental.LinearMemory = (*virtualMemory)(nil)
 
-// allocate reserves address space for a memory of up to maxSize bytes. If that
-// fails, it returns a memory on the Go heap.
-func allocate(_, maxSize uint64) experimental.LinearMemory {
+// allocate reserves address space for a memory of up to maxSize bytes and
+// commits the initial initSize bytes. If either fails, it releases any
+// reservation and returns a memory on the Go heap.
+func allocate(initSize, maxSize uint64) experimental.LinearMemory {
 	if maxSize > math.MaxInt {
 		return new(heapMemory)
 	}
@@ -20,7 +21,12 @@ func allocate(_, maxSize uint64) experimental.LinearMemory {
 	if err != nil {
 		return new(heapMemory)
 	}
-	return &virtualMemory{buf: b[:0]}
+	m := &virtualMemory{buf: b[:0]}
+	if m.Reallocate(initSize) == nil {
+		m.Free()
+		return new(heapMemory)
+	}
+	return m
 }
 
 // virtualMemory is a memory outside the Go heap. It grows in place, so its
