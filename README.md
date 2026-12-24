@@ -56,7 +56,7 @@ for _, img := range images {
 }
 ```
 
-`Detect` does not scale the input image: time and memory grow with the number of pixels, so scale down large photos first. On 64-bit Unix and Windows, a `Detector`'s linear memory grows in place outside the Go heap (and does not count toward `GOMEMLIMIT` or heap profiles), so always call `Close` when done. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+`Detect` does not scale the input image: time and memory grow with the number of pixels, so scale down large photos first. On 64-bit Unix and Windows, a `Detector`'s linear memory grows in place outside the Go heap, so it does not count toward `GOMEMLIMIT` or appear in heap profiles. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
