@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// runImages runs f as a sub-benchmark for each test image, named after its size.
-func runImages(b *testing.B, f func(b *testing.B, img image.Image)) {
+// benchmarkImages runs f as a sub-benchmark for each test image, named after its size.
+func benchmarkImages(b *testing.B, f func(b *testing.B, img image.Image)) {
 	for _, name := range []string{
 		"astronaut.jpg",
 		"astronaut_class_2013.jpg",
@@ -24,10 +24,9 @@ func runImages(b *testing.B, f func(b *testing.B, img image.Image)) {
 	}
 }
 
-// BenchmarkDetect measures the function [Detect], which creates a detector for
-// every image.
+// Unlike BenchmarkDetector, this creates a detector for every image.
 func BenchmarkDetect(b *testing.B) {
-	runImages(b, func(b *testing.B, img image.Image) {
+	benchmarkImages(b, func(b *testing.B, img image.Image) {
 		for b.Loop() {
 			if _, err := Detect(img); err != nil {
 				b.Fatal(err)
@@ -36,10 +35,9 @@ func BenchmarkDetect(b *testing.B) {
 	})
 }
 
-// BenchmarkDetector measures a detector that is reused for every image. It also
-// reports the size of the Wasm memory, which is not part of B/op.
+// The Wasm memory is not on the Go heap, so B/op does not include it.
 func BenchmarkDetector(b *testing.B) {
-	runImages(b, func(b *testing.B, img image.Image) {
+	benchmarkImages(b, func(b *testing.B, img image.Image) {
 		d := newTestDetector(b)
 		if _, err := d.Detect(img); err != nil { // grow the memory
 			b.Fatal(err)
@@ -53,10 +51,8 @@ func BenchmarkDetector(b *testing.B) {
 	})
 }
 
-// BenchmarkDetectorParallel measures one reused detector per goroutine. The
-// time is per image over all goroutines.
 func BenchmarkDetectorParallel(b *testing.B) {
-	runImages(b, func(b *testing.B, img image.Image) {
+	benchmarkImages(b, func(b *testing.B, img image.Image) {
 		detectors := make(chan *detector, runtime.GOMAXPROCS(0))
 		for range cap(detectors) {
 			d := newTestDetector(b)

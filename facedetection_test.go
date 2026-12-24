@@ -31,7 +31,7 @@ func readImage(t testing.TB, name string) image.Image {
 	return img
 }
 
-// mustDetect returns the faces that [Detect] finds in img.
+// mustDetect returns the faces that Detect finds in img.
 func mustDetect(t *testing.T, img image.Image) []Face {
 	t.Helper()
 	faces, err := Detect(img)
