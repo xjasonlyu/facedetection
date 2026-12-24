@@ -87,7 +87,7 @@ func TestMatch(t *testing.T) {
 
 func TestMetrics(t *testing.T) {
 	ds := []detection{{0.6, true}, {0.9, true}, {0.6, false}, {0.8, false}, {0.7, true}}
-	// The precision is 1, 1/2, 2/3 and 3/5, and the recall 1/4, 1/4, 2/4 and 3/4.
+	// The precision is 1, 1/2, 2/3, and 3/5, and the recall 1/4, 1/4, 2/4, and 3/4.
 	want := 0.25*1 + 0.25*2/3 + 0.25*3/5
 	if got := averagePrecision(ds, 4); math.Abs(got-want) > 1e-9 {
 		t.Errorf("averagePrecision = %v, want %v", got, want)

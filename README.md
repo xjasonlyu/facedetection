@@ -63,7 +63,7 @@ Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code.
 
 This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go.
 
-| | libfacedetection | facedetection | pigo (1.6.0) |
+| | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
 | 1 thread | 10.04 ms / 100 FPS | 12.42 ms / 81 FPS | 47.00 ms / 21 FPS |
 | 10 threads | 523 FPS | 402 FPS | 138 FPS |
