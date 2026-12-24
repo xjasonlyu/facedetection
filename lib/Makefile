@@ -13,14 +13,14 @@ HWY = $(BUILD)/highway-$(HWY_COMMIT)
 CXX = zig c++
 GIT_CLONE = git -c advice.detachedHead=false clone -q --depth 1
 
-SOURCES = \
-	libcxx_patch.cpp \
+FDT_SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
-REPLACED = \
-	$(FDT)/highway/src/hw_image.cpp \
-	$(FDT)/highway/src/hw_kernels_hw.cpp
+SOURCES = \
+	wazero_kernels.cpp \
+	libcxx_patch.cpp \
+	$(filter-out %/hw_image.cpp %/hw_kernels_hw.cpp,$(FDT_SOURCES))
 
 # -disable-lsr lets wazero skip more memory bounds checks.
 CXXFLAGS = \
@@ -54,7 +54,7 @@ $(HWY):
 	$(GIT_CLONE) --revision=$(HWY_COMMIT) $(HWY_REPO) $@
 
 $(WASM): $(FDT) $(HWY)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ wazero_kernels.cpp $(filter-out $(REPLACED),$(SOURCES))
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(SOURCES)
 
 clean:
 	rm -rf $(BUILD)
