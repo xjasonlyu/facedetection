@@ -224,7 +224,7 @@ func TestDetectorMemory(t *testing.T) {
 		image.NewGray(image.Rect(0, 0, 100, 100)),
 		image.NewGray(image.Rect(0, 0, 400, 300)),
 	}
-	detect := func(rounds int) (size uint32) {
+	detect := func(rounds int) uint32 {
 		for range rounds {
 			for _, img := range images {
 				if _, err := d.Detect(img); err != nil {
