@@ -33,10 +33,10 @@ func testGrow(t *testing.T, mem experimental.LinearMemory) {
 	b[3*pageSize-1] = 3
 }
 
-func TestWithContext(t *testing.T) {
+func TestNewContext(t *testing.T) {
 	ctx := t.Context()
-	if WithContext(ctx) == ctx {
-		t.Fatal("WithContext returned the same context")
+	if NewContext(ctx) == ctx {
+		t.Fatal("NewContext returned the same context")
 	}
 }
 
