@@ -11,7 +11,7 @@ It embeds [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compil
 
 | Single face | Group photo |
 | :---: | :---: |
-| <img src="docs/astronaut.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/astronaut_class_2013.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
+| <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
 
 ## Install
 
