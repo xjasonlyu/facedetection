@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/binary"
+	"errors"
 	"image"
 	"image/color"
 	"image/draw"
@@ -41,14 +42,14 @@ func mustDetect(t *testing.T, img image.Image) []Face {
 }
 
 // newTestDetector returns a new detector that is closed when the test ends.
-func newTestDetector(t testing.TB) *detector {
+func newTestDetector(t testing.TB) *Detector {
 	t.Helper()
 	d, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return d.(*detector)
+	return d
 }
 
 // near reports whether p and q are at most 4 pixels apart.
@@ -60,12 +61,12 @@ func near(p, q image.Point) bool {
 func TestDetect(t *testing.T) {
 	want := Face{
 		Rect: image.Rect(99, 72, 227, 219),
-		Landmarks: [5]image.Point{
-			{134, 126}, // right eye
-			{192, 129}, // left eye
-			{162, 157}, // nose tip
-			{134, 179}, // right mouth corner
-			{185, 182}, // left mouth corner
+		Landmarks: Landmarks{
+			RightEye:   image.Pt(134, 126),
+			LeftEye:    image.Pt(192, 129),
+			Nose:       image.Pt(162, 157),
+			RightMouth: image.Pt(134, 179),
+			LeftMouth:  image.Pt(185, 182),
 		},
 	}
 
@@ -80,9 +81,18 @@ func TestDetect(t *testing.T) {
 	if !near(got.Rect.Min, want.Rect.Min) || !near(got.Rect.Max, want.Rect.Max) {
 		t.Errorf("Rect = %v, want about %v", got.Rect, want.Rect)
 	}
-	for i := range want.Landmarks {
-		if !near(got.Landmarks[i], want.Landmarks[i]) {
-			t.Errorf("Landmarks[%d] = %v, want about %v", i, got.Landmarks[i], want.Landmarks[i])
+	for _, tc := range []struct {
+		name      string
+		got, want image.Point
+	}{
+		{"RightEye", got.Landmarks.RightEye, want.Landmarks.RightEye},
+		{"LeftEye", got.Landmarks.LeftEye, want.Landmarks.LeftEye},
+		{"Nose", got.Landmarks.Nose, want.Landmarks.Nose},
+		{"RightMouth", got.Landmarks.RightMouth, want.Landmarks.RightMouth},
+		{"LeftMouth", got.Landmarks.LeftMouth, want.Landmarks.LeftMouth},
+	} {
+		if !near(tc.got, tc.want) {
+			t.Errorf("Landmarks.%s = %v, want about %v", tc.name, tc.got, tc.want)
 		}
 	}
 }
@@ -98,7 +108,7 @@ func TestDetectGroup(t *testing.T) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
 	for _, nose := range noses {
-		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks[2], nose) })
+		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks.Nose, nose) })
 		if i < 0 {
 			t.Errorf("no face with its nose at about %v: %+v", nose, faces)
 			continue
@@ -119,7 +129,7 @@ func TestDetectCrowd(t *testing.T) {
 		t.Errorf("got %d faces, want 31: %+v", len(faces), faces)
 	}
 	for _, f := range faces {
-		if nose := f.Landmarks[2]; f.Score < 0.8 || !nose.In(f.Rect) {
+		if nose := f.Landmarks.Nose; f.Score < 0.8 || !nose.In(f.Rect) {
 			t.Errorf("got %+v, want a score of at least 0.8 and a Rect around the nose", f)
 		}
 	}
@@ -136,20 +146,20 @@ func TestDetectImageSize(t *testing.T) {
 	tests := []struct {
 		name    string
 		img     image.Image
-		wantErr bool
+		wantErr error
 	}{
-		{"nil", nil, true},
-		{"empty", image.NewGray(image.Rect(0, 0, 0, 0)), true},
-		{"widest", image.NewGray(image.Rect(0, 0, 32767, 1)), false},
-		{"tallest", image.NewGray(image.Rect(0, 0, 1, 32767)), false},
-		{"too wide", image.NewGray(image.Rect(0, 0, 32768, 1)), true},
-		{"too tall", image.NewGray(image.Rect(0, 0, 1, 32768)), true},
+		{"nil", nil, ErrEmptyImage},
+		{"empty", image.NewGray(image.Rect(0, 0, 0, 0)), ErrEmptyImage},
+		{"widest", image.NewGray(image.Rect(0, 0, 32767, 1)), nil},
+		{"tallest", image.NewGray(image.Rect(0, 0, 1, 32767)), nil},
+		{"too wide", image.NewGray(image.Rect(0, 0, 32768, 1)), ErrImageTooLarge},
+		{"too tall", image.NewGray(image.Rect(0, 0, 1, 32768)), ErrImageTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := Detect(tt.img)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("got error %v, want error: %v", err, tt.wantErr)
+			if !errors.Is(err, tt.wantErr) {
+				t.Errorf("got error %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
@@ -167,8 +177,12 @@ func TestDetectBoundsOffset(t *testing.T) {
 	for i := range want {
 		f := &want[i]
 		f.Rect = f.Rect.Add(offset)
-		for j := range f.Landmarks {
-			f.Landmarks[j] = f.Landmarks[j].Add(offset)
+		f.Landmarks = Landmarks{
+			RightEye:   f.Landmarks.RightEye.Add(offset),
+			LeftEye:    f.Landmarks.LeftEye.Add(offset),
+			Nose:       f.Landmarks.Nose.Add(offset),
+			RightMouth: f.Landmarks.RightMouth.Add(offset),
+			LeftMouth:  f.Landmarks.LeftMouth.Add(offset),
 		}
 	}
 	if got := mustDetect(t, moved); !slices.Equal(got, want) {
@@ -242,8 +256,8 @@ func TestDetectorMemory(t *testing.T) {
 // An invalid image must not close the detector or affect the next results.
 func TestDetectorInvalidImage(t *testing.T) {
 	d := newTestDetector(t)
-	if _, err := d.Detect(nil); err == nil {
-		t.Error("Detect(nil) succeeded, want an error")
+	if _, err := d.Detect(nil); !errors.Is(err, ErrEmptyImage) {
+		t.Errorf("Detect(nil) error = %v, want %v", err, ErrEmptyImage)
 	}
 
 	img := readImage(t, "testdata/astronaut.jpg")
@@ -297,8 +311,18 @@ func TestDetectorClose(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Detect(readImage(t, "testdata/astronaut.jpg")); err == nil {
-		t.Error("Detect succeeded after Close, want an error")
+	if _, err := d.Detect(readImage(t, "testdata/astronaut.jpg")); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect after Close error = %v, want %v", err, ErrClosed)
+	}
+}
+
+func TestDetectorZeroValue(t *testing.T) {
+	var d Detector
+	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 10, 10))); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect on zero Detector error = %v, want %v", err, ErrClosed)
+	}
+	if err := d.Close(); err != nil {
+		t.Errorf("Close on zero Detector error = %v, want nil", err)
 	}
 }
 
@@ -362,14 +386,26 @@ func TestParseFaces(t *testing.T) {
 	}
 	want := []Face{
 		{
-			Score:     0.9,
-			Rect:      image.Rect(95, 210, 115, 240),
-			Landmarks: [5]image.Point{{101, 215}, {109, 216}, {105, 220}, {102, 225}, {108, 226}},
+			Score: 0.9,
+			Rect:  image.Rect(95, 210, 115, 240),
+			Landmarks: Landmarks{
+				RightEye:   image.Pt(101, 215),
+				LeftEye:    image.Pt(109, 216),
+				Nose:       image.Pt(105, 220),
+				RightMouth: image.Pt(102, 225),
+				LeftMouth:  image.Pt(108, 226),
+			},
 		},
 		{
-			Score:     0.5,
-			Rect:      image.Rect(160, 240, 185, 275),
-			Landmarks: [5]image.Point{{165, 245}, {175, 246}, {170, 250}, {166, 255}, {174, 256}},
+			Score: 0.5,
+			Rect:  image.Rect(160, 240, 185, 275),
+			Landmarks: Landmarks{
+				RightEye:   image.Pt(165, 245),
+				LeftEye:    image.Pt(175, 246),
+				Nose:       image.Pt(170, 250),
+				RightMouth: image.Pt(166, 255),
+				LeftMouth:  image.Pt(174, 256),
+			},
 		},
 	}
 

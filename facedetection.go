@@ -13,6 +13,17 @@ import (
 	"math"
 )
 
+var (
+	// ErrClosed is returned by [Detector.Detect] after [Detector.Close] has been called.
+	ErrClosed = errors.New("facedetection: detector is closed")
+
+	// ErrEmptyImage is returned when the input image is nil or has empty bounds.
+	ErrEmptyImage = errors.New("facedetection: empty image")
+
+	// ErrImageTooLarge is returned when the input image is wider or taller than 32767 pixels.
+	ErrImageTooLarge = errors.New("facedetection: image too large")
+)
+
 // A Face is a face detected in an image. Its coordinates are in the coordinate
 // space of the image and may lie outside the image bounds.
 type Face struct {
@@ -22,43 +33,25 @@ type Face struct {
 	// Rect is the bounding box of the face.
 	Rect image.Rectangle
 
-	// Landmarks are the right eye, left eye, nose tip, right mouth corner, and
-	// left mouth corner, in that order. Right and left are the person's own.
-	Landmarks [5]image.Point
+	// Landmarks are the five facial landmarks of the face.
+	Landmarks Landmarks
 }
 
-// A Detector detects faces in images. It reuses its memory between calls.
-//
-// A Detector is not safe for concurrent use by multiple goroutines.
-// Use one Detector per goroutine instead.
-type Detector interface {
-	// Detect returns the faces in img. See the function [Detect] for details.
-	//
-	// If img is empty or its width or height exceeds 32767 pixels, Detect
-	// returns an error and the Detector remains usable. After any other error,
-	// the Detector is closed and the caller must create a new one.
-	Detect(img image.Image) ([]Face, error)
-
-	// Close releases the memory held by the Detector. After Close is called,
-	// Detect returns an error. It is safe to call Close more than once.
-	Close() error
-}
-
-// New returns a new [Detector].
-//
-// It is the caller's responsibility to call [Detector.Close] when done. On most
-// 64-bit platforms, the memory of a Detector is not on the Go heap, so it does
-// not count towards GOMEMLIMIT or appear in heap profiles.
-//
-// New panics if the embedded WebAssembly module cannot be compiled.
-func New() (Detector, error) {
-	return newDetector()
+// Landmarks are the facial landmarks of a [Face]. Right and left are the
+// person's own.
+type Landmarks struct {
+	RightEye   image.Point
+	LeftEye    image.Point
+	Nose       image.Point
+	RightMouth image.Point
+	LeftMouth  image.Point
 }
 
 // Detect returns the faces in img in descending order of score. It returns an
 // empty slice if there are none.
 //
-// It returns an error if img is empty, or wider or taller than 32767 pixels.
+// It returns [ErrEmptyImage] if img is nil or empty, or [ErrImageTooLarge] if
+// its width or height exceeds 32767 pixels.
 //
 // Detect does not scale img, and its time and memory grow with the number of
 // pixels. A 12-megapixel photo can take over a gigabyte, or several where the
@@ -85,11 +78,11 @@ func Detect(img image.Image) ([]Face, error) {
 // checkImage returns an error if img is empty or too large.
 func checkImage(img image.Image) error {
 	if img == nil || img.Bounds().Empty() {
-		return errors.New("facedetection: empty image")
+		return ErrEmptyImage
 	}
 	// The results have 16-bit coordinates.
 	if size := img.Bounds().Size(); size.X > math.MaxInt16 || size.Y > math.MaxInt16 {
-		return fmt.Errorf("facedetection: image too large: %dx%d", size.X, size.Y)
+		return fmt.Errorf("%w: %dx%d", ErrImageTooLarge, size.X, size.Y)
 	}
 	return nil
 }
