@@ -1,4 +1,4 @@
-// Package allocator provides memory for Wasm modules that grows in place.
+// Package allocator provides a wazero memory allocator that grows linear memory in place.
 package allocator
 
 import (
@@ -7,9 +7,10 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 )
 
-// NewContext returns a context that makes the modules instantiated with it use
-// memory that never moves as it grows. Where address space for the maximum size
-// cannot be reserved, such as on 32-bit platforms, the memory is on the Go heap.
+// NewContext returns a copy of ctx configured so modules instantiated with it
+// grow their linear memory in place without copying. Where address space for
+// the maximum size cannot be reserved, such as on 32-bit platforms, the memory
+// falls back to the Go heap.
 func NewContext(ctx context.Context) context.Context {
 	return experimental.WithMemoryAllocator(ctx, experimental.MemoryAllocatorFunc(allocate))
 }

@@ -31,8 +31,9 @@ type virtualMemory struct {
 	buf []byte
 }
 
-// Reallocate grows the memory to size bytes, which must be a multiple of the
-// Wasm page size, and so of the system page size.
+// Reallocate grows the memory to size bytes, returning nil if size exceeds the
+// reservation or committing new pages fails. size must be a multiple of the
+// Wasm page size (and therefore of the system page size).
 func (m *virtualMemory) Reallocate(size uint64) []byte {
 	if size > uint64(cap(m.buf)) {
 		return nil
@@ -43,11 +44,14 @@ func (m *virtualMemory) Reallocate(size uint64) []byte {
 		}
 		m.buf = m.buf[:size]
 	}
+	// Cap the returned slice so callers cannot access uncommitted pages.
 	return m.buf[:size:size]
 }
 
+// Free releases the reserved address space.
 func (m *virtualMemory) Free() {
 	if m.buf != nil {
+		// Pass the full reservation, not just the committed prefix.
 		_ = release(m.buf[:cap(m.buf)])
 		m.buf = nil
 	}

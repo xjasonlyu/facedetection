@@ -5,7 +5,7 @@ import "github.com/tetratelabs/wazero/experimental"
 var _ experimental.LinearMemory = (*heapMemory)(nil)
 
 // heapMemory is a memory on the Go heap. It is used where address space cannot
-// be reserved, and is copied as it grows, like the default memory of wazero.
+// be reserved, and is copied as it grows, like wazero's default memory.
 type heapMemory struct {
 	buf []byte
 }
