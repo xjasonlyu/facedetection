@@ -1,7 +1,7 @@
 // Replaces the image conversion and the convolution kernels of libfacedetection
 // for the most common sizes with versions that need few memory bounds checks in
 // wazero. They add in the same order as upstream, so the results are identical.
-// Small changes to this file can make it slower, so run the benchmark after any.
+// Even small changes can make this slower, so run the benchmark after any.
 
 #include <algorithm>
 #include <cstddef>
@@ -85,14 +85,15 @@ HWY_INLINE void PointwiseBlock(const float* HWY_RESTRICT in,
         for (size_t i = 0; i < 4; ++i) {
             const V x = hn::Set(d, x4[i]);
             for (size_t v = 0; v < kVectors; ++v) {
-                acc[v] = hn::MulAdd(
-                    x, hn::LoadU(d, w + i * kStride + v * 4), acc[v]);
+                acc[v] = hn::MulAdd(x, hn::LoadU(d, w + i * kStride + v * 4),
+                                    acc[v]);
             }
         }
     }
     out = Touch(out, kVectors * 4);
     for (size_t v = 0; v < kVectors; ++v) {
-        hn::StoreU(do_relu ? hn::Max(acc[v], hn::Zero(d)) : acc[v], d, out + v * 4);
+        hn::StoreU(do_relu ? hn::Max(acc[v], hn::Zero(d)) : acc[v], d,
+                   out + v * 4);
     }
 }
 
@@ -157,7 +158,8 @@ HWY_INLINE void DepthwisePixel(const float* HWY_RESTRICT top,
         for (size_t i = 0; i < 9; ++i) {
             for (size_t v = 0; v < 4; ++v) {
                 acc[v] = hn::MulAdd(
-                    hn::LoadU(d, rows[i / 3] + (i % 3) * kChannels + ch + v * 4),
+                    hn::LoadU(d,
+                              rows[i / 3] + (i % 3) * kChannels + ch + v * 4),
                     hn::LoadU(d, weights + i * kChannels + ch + v * 4), acc[v]);
             }
         }
@@ -237,7 +239,7 @@ void HeadPointwise(const ConstBlobView& input,
     }
 }
 
-// Pointwise and Depthwise return false if there is no kernel for the layer size.
+// Pointwise and Depthwise return false if no kernel fits the layer size.
 bool Pointwise(const ConstBlobView& input,
                const PointwisePlan& plan,
                BlobView& output,
