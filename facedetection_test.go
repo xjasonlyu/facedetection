@@ -412,11 +412,21 @@ func TestParseFaces(t *testing.T) {
 	}
 }
 
-func TestParseFacesTooMany(t *testing.T) {
-	// The buffer has room for the extra face, so only the count is invalid.
+func TestParseFacesLimit(t *testing.T) {
+	// The buffer has room for more than maxFaces faces.
 	buf := make([]byte, resultBufSize)
+
+	binary.LittleEndian.PutUint32(buf, maxFaces)
+	faces, err := parseFaces(buf, image.Point{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(faces) != maxFaces {
+		t.Errorf("got %d faces, want %d", len(faces), maxFaces)
+	}
+
 	binary.LittleEndian.PutUint32(buf, maxFaces+1)
 	if _, err := parseFaces(buf, image.Point{}); err == nil {
-		t.Error("parseFaces succeeded, want an error")
+		t.Error("parseFaces succeeded with too many faces, want an error")
 	}
 }
