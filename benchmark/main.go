@@ -22,11 +22,11 @@ import (
 )
 
 var (
-	duration = flag.Duration("time", time.Second, "duration of each measurement")
-	rounds   = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
-	threads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded and accuracy runs")
-	accuracy = flag.Bool("accuracy", false, "measure the accuracy instead of the speed and memory")
-	child    = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
+	flagTime     = flag.Duration("time", time.Second, "duration of each measurement")
+	flagRounds   = flag.Int("rounds", 5, "measurements per table cell, of which the median is shown")
+	flagThreads  = flag.Int("threads", runtime.NumCPU(), "threads in the multi-threaded and accuracy runs")
+	flagAccuracy = flag.Bool("accuracy", false, "measure the accuracy instead of the speed and memory")
+	flagChild    = flag.String("child", "", "measure one `case` and print it as JSON (for internal use)")
 )
 
 var images = []struct{ file, size string }{
@@ -50,9 +50,9 @@ func main() {
 	log.SetFlags(0)
 	flag.Parse()
 
-	if *child != "" {
+	if *flagChild != "" {
 		var c benchCase
-		if err := json.Unmarshal([]byte(*child), &c); err != nil {
+		if err := json.Unmarshal([]byte(*flagChild), &c); err != nil {
 			log.Fatal(err)
 		}
 		r, err := measure(c)
@@ -65,10 +65,13 @@ func main() {
 		return
 	}
 
-	if *rounds < 1 || *threads < 1 {
+	if *flagTime <= 0 {
+		log.Fatal("-time must be positive")
+	}
+	if *flagRounds < 1 || *flagThreads < 1 {
 		log.Fatal("-rounds and -threads must be at least 1")
 	}
-	if *accuracy {
+	if *flagAccuracy {
 		if err := runAccuracy(); err != nil {
 			log.Fatal(err)
 		}
@@ -77,9 +80,9 @@ func main() {
 
 	results := make(map[benchCase][]result)
 	// Alternate between the libraries, so that a slowdown affects all of them.
-	for i := range *rounds {
+	for i := range *flagRounds {
 		for _, c := range cases() {
-			fmt.Fprintf(os.Stderr, "\r\033[Kround %d/%d: %s %s", i+1, *rounds, c.Library, c.Image)
+			fmt.Fprintf(os.Stderr, "\r\033[Kround %d/%d: %s %s", i+1, *flagRounds, c.Library, c.Image)
 			r, err := spawn(c)
 			if err != nil {
 				log.Fatalf("\n%+v: %v", c, err)
@@ -95,40 +98,43 @@ func cases() []benchCase {
 	var cs []benchCase
 	for _, img := range images {
 		for _, n := range threadCounts() {
-			for _, l := range libraries {
-				cs = append(cs, benchCase{l.name, img.file, n})
+			for _, lib := range libraries {
+				cs = append(cs, benchCase{lib.name, img.file, n})
 			}
 		}
 	}
 	return cs
 }
 
-func threadCounts() []int { return slices.Compact([]int{1, *threads}) }
+func threadCounts() []int { return slices.Compact([]int{1, *flagThreads}) }
 
 // spawn measures c in a new process, because peak memory never goes down.
-func spawn(c benchCase) (r result, err error) {
+func spawn(c benchCase) (result, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return r, err
+		return result{}, err
 	}
 	arg, err := json.Marshal(c)
 	if err != nil {
-		return r, err
+		return result{}, err
 	}
-	cmd := exec.Command(exe, "-child", string(arg), "-time", duration.String())
+	cmd := exec.Command(exe, "-child", string(arg), "-time", flagTime.String())
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return r, err
+		return result{}, err
 	}
-	return r, json.Unmarshal(out, &r)
+	var r result
+	err = json.Unmarshal(out, &r)
+	return r, err
 }
 
 func measure(c benchCase) (result, error) {
-	i := slices.IndexFunc(libraries, func(l library) bool { return l.name == c.Library })
-	if i < 0 {
+	idx := slices.IndexFunc(libraries, func(lib library) bool { return lib.name == c.Library })
+	if idx < 0 {
 		return result{}, fmt.Errorf("unknown library %q", c.Library)
 	}
+	lib := libraries[idx]
 	img, err := loadImage(c.Image)
 	if err != nil {
 		return result{}, err
@@ -139,23 +145,26 @@ func measure(c benchCase) (result, error) {
 	rates := make([]float64, c.Threads)
 	errs := make([]error, c.Threads)
 	ready.Add(c.Threads)
-	for t := range c.Threads {
+	for i := range c.Threads {
 		done.Go(func() {
+			// Intentionally not unlocked so that the OS thread carrying C++ TLS
+			// is terminated when the goroutine exits.
 			runtime.LockOSThread()
-			d, err := libraries[i].new()
+			d, err := lib.new()
 			if err == nil {
+				defer d.Close()
 				_, err = d.Detect(img) // warm up
 			}
 			ready.Done()
 			<-start
 
-			n, begin := 0, time.Now()
-			for err == nil && time.Since(begin) < *duration {
+			n, t0 := 0, time.Now()
+			for err == nil && time.Since(t0) < *flagTime {
 				_, err = d.Detect(img)
 				n++
 			}
-			rates[t] = float64(n) / time.Since(begin).Seconds()
-			errs[t] = err
+			rates[i] = float64(n) / time.Since(t0).Seconds()
+			errs[i] = err
 		})
 	}
 	ready.Wait()
@@ -163,11 +172,11 @@ func measure(c benchCase) (result, error) {
 	done.Wait()
 
 	var r result
-	for t := range c.Threads {
-		if errs[t] != nil {
-			return r, errs[t]
+	for i := range c.Threads {
+		if errs[i] != nil {
+			return r, errs[i]
 		}
-		r.FPS += rates[t]
+		r.FPS += rates[i]
 	}
 	r.Memory, err = peakMemory()
 	return r, err
@@ -232,10 +241,10 @@ func printTable(cell func(benchCase) string) {
 	header.WriteString("\n| Image |")
 	rule.WriteString("|---|")
 	var names []string
-	for _, l := range libraries {
-		if cell(benchCase{l.name, images[0].file, 1}) != "" {
-			names = append(names, l.name)
-			header.WriteString(" " + l.name + " |")
+	for _, lib := range libraries {
+		if cell(benchCase{lib.name, images[0].file, 1}) != "" {
+			names = append(names, lib.name)
+			header.WriteString(" " + lib.name + " |")
 			rule.WriteString("---:|")
 		}
 	}
