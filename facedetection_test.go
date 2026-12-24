@@ -413,7 +413,6 @@ func TestParseFaces(t *testing.T) {
 }
 
 func TestParseFacesLimit(t *testing.T) {
-	// The buffer has room for more than maxFaces faces.
 	buf := make([]byte, resultBufSize)
 
 	binary.LittleEndian.PutUint32(buf, maxFaces)
