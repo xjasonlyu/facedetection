@@ -266,14 +266,15 @@ func TestDetectorTrap(t *testing.T) {
 	}
 
 	// Corrupt the memory of the module to make the next call fail.
-	mem, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
+	mod := d.mod
+	mem, _ := mod.Memory().Read(0, mod.Memory().Size())
 	for i := range mem {
 		mem[i] = 0xff
 	}
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
+	if d.mod != nil || !mod.IsClosed() {
 		t.Error("the detector is not closed")
 	}
 }
@@ -282,11 +283,12 @@ func TestDetectorTrap(t *testing.T) {
 // detector.
 func TestDetectorPanic(t *testing.T) {
 	d := newTestDetector(t)
+	mod := d.mod
 	img := &image.Gray{Stride: 100, Rect: image.Rect(0, 0, 100, 100)} // has no pixels
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if !d.mod.IsClosed() {
+	if d.mod != nil || !mod.IsClosed() {
 		t.Error("the detector is not closed")
 	}
 }

@@ -91,7 +91,7 @@ func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.mod == nil || d.mod.IsClosed() {
+	if d.mod == nil {
 		return nil, ErrClosed
 	}
 
@@ -124,7 +124,9 @@ func (d *Detector) closeLocked() error {
 	if d.mod == nil {
 		return nil
 	}
-	return d.mod.Close(context.Background())
+	mod := d.mod
+	d.mod, d.malloc, d.free, d.facedetect = nil, nil, nil, nil
+	return mod.Close(context.Background())
 }
 
 // detect calls facedetect_hw_cnn on img. On error, the caller must close the
