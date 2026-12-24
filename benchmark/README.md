@@ -29,12 +29,12 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 | Image | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
-| 320x240, 1 thread | 2.64 ms / 378 FPS | 6.40 ms / 156 FPS | 9.03 ms / 111 FPS |
-| 640x480, 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
-| 1920x1080, 1 thread | 67.86 ms / 15 FPS | 164.62 ms / 6 FPS | 390.70 ms / 3 FPS |
-| 320x240, 10 threads | 2240 FPS | 891 FPS | 700 FPS |
-| 640x480, 10 threads | 560 FPS | 240 FPS | 141 FPS |
-| 1920x1080, 10 threads | 80 FPS | 35 FPS | 17 FPS |
+| 320x240, 1 thread | 2.66 ms / 376 FPS | 6.43 ms / 156 FPS | 9.12 ms / 110 FPS |
+| 640x480, 1 thread | 10.04 ms / 100 FPS | 24.16 ms / 41 FPS | 46.69 ms / 21 FPS |
+| 1920x1080, 1 thread | 68.67 ms / 15 FPS | 163.49 ms / 6 FPS | 389.60 ms / 3 FPS |
+| 320x240, 10 threads | 2107 FPS | 859 FPS | 686 FPS |
+| 640x480, 10 threads | 545 FPS | 232 FPS | 139 FPS |
+| 1920x1080, 10 threads | 78 FPS | 33 FPS | 17 FPS |
 
 ### Peak memory
 
@@ -42,9 +42,9 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 |---|---:|---:|---:|---:|
 | 320x240, 1 thread | 17 MiB | 24 MiB | 14 MiB | 7 MiB |
 | 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
-| 1920x1080, 1 thread | 245 MiB | 254 MiB | 34 MiB | 18 MiB |
-| 320x240, 10 threads | 100 MiB | 123 MiB | 20 MiB | 8 MiB |
-| 640x480, 10 threads | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
+| 1920x1080, 1 thread | 245 MiB | 254 MiB | 35 MiB | 19 MiB |
+| 320x240, 10 threads | 100 MiB | 123 MiB | 21 MiB | 8 MiB |
+| 640x480, 10 threads | 344 MiB | 373 MiB | 29 MiB | 9 MiB |
 | 1920x1080, 10 threads | 2257 MiB | 2334 MiB | 94 MiB | 19 MiB |
 
 ### Average precision at IoU 0.5
