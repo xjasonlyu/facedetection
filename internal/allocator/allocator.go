@@ -11,7 +11,7 @@ func New() experimental.MemoryAllocator {
 }
 
 func allocate(size, limit uint64) experimental.LinearMemory {
-	if m, err := newVirtualMemory(size, limit); err == nil {
+	if m := newVirtualMemory(size, limit); m != nil {
 		return m
 	}
 	return new(heapMemory)

@@ -3,7 +3,6 @@
 package allocator
 
 import (
-	"errors"
 	"math"
 
 	"github.com/tetratelabs/wazero/experimental"
@@ -21,21 +20,21 @@ type virtualMemory struct {
 
 // newVirtualMemory reserves address space for a memory of up to limit bytes and
 // commits the initial size bytes. If either fails, it releases any reservation
-// and returns an error.
-func newVirtualMemory(size, limit uint64) (experimental.LinearMemory, error) {
+// and returns nil.
+func newVirtualMemory(size, limit uint64) experimental.LinearMemory {
 	if limit > math.MaxInt {
-		return nil, errors.New("limit is too large")
+		return nil
 	}
 	b, err := reserve(int(limit))
 	if err != nil {
-		return nil, err
+		return nil
 	}
 	m := &virtualMemory{buf: b[:0]}
 	if m.Reallocate(size) == nil {
 		m.Free()
-		return nil, errors.New("cannot commit the initial size")
+		return nil
 	}
-	return m, nil
+	return m
 }
 
 // Reallocate grows the memory to size bytes, returning nil if size exceeds the

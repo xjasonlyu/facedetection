@@ -2,14 +2,10 @@
 
 package allocator
 
-import (
-	"errors"
+import "github.com/tetratelabs/wazero/experimental"
 
-	"github.com/tetratelabs/wazero/experimental"
-)
-
-// newVirtualMemory always fails, because reserving address space is not
+// newVirtualMemory always returns nil, because reserving address space is not
 // supported on this platform.
-func newVirtualMemory(_, _ uint64) (experimental.LinearMemory, error) {
-	return nil, errors.ErrUnsupported
+func newVirtualMemory(_, _ uint64) experimental.LinearMemory {
+	return nil
 }
