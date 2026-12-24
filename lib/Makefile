@@ -18,8 +18,10 @@ SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
-# wazero_kernels.cpp includes this file.
-KERNELS = $(FDT)/highway/src/hw_kernels_hw.cpp
+# wazero_kernels.cpp includes these files.
+REPLACED = \
+	$(FDT)/highway/src/hw_image.cpp \
+	$(FDT)/highway/src/hw_kernels_hw.cpp
 
 # Loop strength reduction hides constant offsets, which wazero needs to skip
 # memory bounds checks.
@@ -54,7 +56,7 @@ $(HWY):
 	$(GIT_CLONE) --revision=$(HWY_COMMIT) $(HWY_REPO) $@
 
 $(WASM): $(FDT) $(HWY)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(subst $(KERNELS),wazero_kernels.cpp,$(SOURCES))
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ wazero_kernels.cpp $(filter-out $(REPLACED),$(SOURCES))
 
 clean:
 	rm -rf $(BUILD)

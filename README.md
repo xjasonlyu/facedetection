@@ -74,7 +74,7 @@ Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average 
 
 ## Building the Wasm module
 
-`lib/libfacedetection.wasm` is compiled from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway) with Zig (`make -C lib`). The most common convolution kernels are replaced with versions that run faster in wazero and give the same results. CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/libfacedetection.wasm` is compiled from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway) with Zig (`make -C lib`). The image conversion and the most common convolution kernels are replaced with versions that run faster in wazero and give the same results. CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
