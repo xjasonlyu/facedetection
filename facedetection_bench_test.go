@@ -32,7 +32,8 @@ func BenchmarkDetect(b *testing.B) {
 	})
 }
 
-// BenchmarkDetector measures a detector that is reused for every image.
+// BenchmarkDetector measures a detector that is reused for every image. It also
+// reports the size of the Wasm memory, which is not part of B/op.
 func BenchmarkDetector(b *testing.B) {
 	runImages(b, func(b *testing.B, img image.Image) {
 		d := newTestDetector(b)
@@ -44,6 +45,7 @@ func BenchmarkDetector(b *testing.B) {
 				b.Fatal(err)
 			}
 		}
+		b.ReportMetric(float64(d.mod.Memory().Size())/(1<<20), "wasm-MiB")
 	})
 }
 
