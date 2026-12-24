@@ -11,11 +11,11 @@ Based on [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compile
 
 ## Install
 
+Requires Go 1.25 or later.
+
 ```bash
 go get -u github.com/xjasonlyu/facedetection
 ```
-
-Requires Go 1.25 or later.
 
 ## Usage
 
