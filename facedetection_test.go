@@ -267,16 +267,15 @@ func TestDetectorTrap(t *testing.T) {
 	}
 
 	// Corrupt the memory of the module to make the next call fail.
-	mod := d.mod
-	mem, _ := mod.Memory().Read(0, mod.Memory().Size())
+	mem, _ := d.mod.Memory().Read(0, d.mod.Memory().Size())
 	for i := range mem {
 		mem[i] = 0xff
 	}
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if d.mod != nil || !mod.IsClosed() {
-		t.Error("the detector is not closed")
+	if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect after a trap: got error %v, want %v", err, ErrClosed)
 	}
 }
 
@@ -284,22 +283,25 @@ func TestDetectorTrap(t *testing.T) {
 // detector.
 func TestDetectorPanic(t *testing.T) {
 	d := newTestDetector(t)
-	mod := d.mod
 	img := &image.Gray{Stride: 100, Rect: image.Rect(0, 0, 100, 100)} // has no pixels
 	if _, err := d.Detect(img); err == nil {
 		t.Error("Detect succeeded, want an error")
 	}
-	if d.mod != nil || !mod.IsClosed() {
-		t.Error("the detector is not closed")
+	if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
+		t.Errorf("Detect after a panic: got error %v, want %v", err, ErrClosed)
 	}
 }
 
 func TestDetectorClose(t *testing.T) {
 	d := newTestDetector(t)
+	mod := d.mod
 	for range 2 {
 		if err := d.Close(); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if !mod.IsClosed() {
+		t.Error("the module is not closed")
 	}
 	for _, img := range []image.Image{readImage(t, "testdata/astronaut.jpg"), nil} {
 		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
