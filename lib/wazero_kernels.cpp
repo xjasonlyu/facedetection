@@ -3,9 +3,10 @@
 // wazero. They add in the same order as upstream, so the results are identical.
 // Even small changes can make this slower, so run the benchmark after any.
 
+#include <stddef.h>
+#include <stdint.h>
+
 #include <algorithm>
-#include <cstddef>
-#include <cstdint>
 
 #include "hw_kernels.h"
 
