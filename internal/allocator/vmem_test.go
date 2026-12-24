@@ -64,11 +64,11 @@ func TestVirtualMemory(t *testing.T) {
 }
 
 func TestReserveCommitRelease(t *testing.T) {
-	b, err := reserve(pageSize)
+	b, err := reserve(2 * pageSize)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := commit(b); err != nil {
+	if err := commit(b[:pageSize]); err != nil {
 		_ = release(b)
 		t.Fatal(err)
 	}
