@@ -14,10 +14,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-linux:
-    name: Test (Linux)
-    runs-on: ubuntu-latest
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,28 +36,14 @@ jobs:
           go-version-file: go.mod
 
       - name: Run tests
+        shell: bash
         run: go test -race -coverprofile=cover.out ./...
 
       - name: Check coverage
+        if: runner.os == 'Linux'
         uses: vladopajic/go-test-coverage@ea9375dbb658d88563d407afcf2a02463c81edea # v2.23.1
         with:
           config: .testcoverage.yml
-
-  test-windows:
-    name: Test (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-
-      - name: Run tests
-        run: go test -race ./...
 
   wasm:
     name: Wasm
