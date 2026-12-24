@@ -25,9 +25,9 @@ namespace hw {
 namespace {
 
 // wazero skips the bounds check of an access when an earlier one from the same
-// base pointer reached at least as far. Touch reads the last of n floats and
-// hides where p comes from, so that accesses to p[0] up to p[n - 1] compile to
-// constant offsets from it and need no further checks.
+// base pointer reached at least as far. Touch reads the last byte of p[n - 1]
+// and hides where p comes from, so that accesses to p[0] up to p[n - 1] compile
+// to constant offsets from it and need no further checks.
 template <typename T>
 HWY_INLINE T* Touch(T* p, size_t n) {
     __asm__("" : "+r"(p));
@@ -111,6 +111,20 @@ HWY_INLINE void PointwiseBlock(const float* HWY_RESTRICT in,
     }
 }
 
+// Returns the number of input channels without the last ones whose weights are
+// all zero, in steps of 4. The first layer has 32 but uses only 27 of them.
+int UsedChannels(const PackedPointwiseFilter& filter) {
+    const size_t step = 4 * static_cast<size_t>(filter.padded_out_channels);
+    int channels = filter.channels;
+    for (; channels > 0; channels -= 4) {
+        const float* end = filter.weights.data() + channels / 4 * step;
+        if (std::any_of(end - step, end, [](float w) { return w != 0.0f; })) {
+            break;
+        }
+    }
+    return channels;
+}
+
 template <size_t kChannels>
 void PointwiseFixed(const ConstBlobView& input,
                     const PackedPointwiseFilter& filter,
@@ -119,10 +133,7 @@ void PointwiseFixed(const ConstBlobView& input,
     constexpr size_t kBlock = kChannels < 32 ? kChannels : 32;
     // Two pixels of 16 channels fit in the registers.
     constexpr int kPixels = kChannels == 16 ? 2 : 1;
-    // Only the first layer has 32 input and 16 output channels, and it uses just
-    // the first 27 inputs.
-    const int channels =
-        kChannels == 16 && filter.channels == 32 ? 28 : filter.channels;
+    const int channels = UsedChannels(filter);
     const int pixels = output.rows * output.cols;
     const float* in = input.data;
     float* out = output.data;
@@ -207,12 +218,13 @@ void DepthwiseFixed(const ConstBlobView& input,
     }
 }
 
-// The heads have 64 input channels and few output channels.
+// The heads have 64 input channels and few output channels. The sums depend on
+// the vector size, so it must be the same as in DotProductHw.
 void HeadPointwise(const ConstBlobView& input,
                    const ConstBlobView& weights,
                    const float* biases,
                    BlobView& output) {
-    const hn::Full128<float> d;
+    const hn::ScalableTag<float> d;
     using V = hn::Vec<decltype(d)>;
     const int pixels = output.rows * output.cols;
     const size_t step = output.channel_step;
@@ -225,7 +237,7 @@ void HeadPointwise(const ConstBlobView& input,
             const float* w = Touch(Ptr(weights, 0, ch), 64);
             V acc[4] = {hn::Zero(d), hn::Zero(d), hn::Zero(d), hn::Zero(d)};
 #pragma clang loop unroll(full)
-            for (size_t ic = 0; ic < 64; ic += 4) {
+            for (size_t ic = 0; ic < 64; ic += hn::MaxLanes(d)) {
                 const V x = hn::LoadU(d, w + ic);
                 for (size_t p = 0; p < 4; ++p) {
                     acc[p] =
