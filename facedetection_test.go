@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 )
 
 // readImage returns the JPEG image in the named file.
@@ -287,6 +288,40 @@ func TestDetectorClose(t *testing.T) {
 	if _, err := d.Detect(readImage(t, "testdata/single.jpg")); err == nil {
 		t.Error("Detect succeeded after Close, want an error")
 	}
+}
+
+func TestDetectorCloseWhileDetecting(t *testing.T) {
+	d := newTestDetector(t)
+	closed := make(chan struct{})
+	closeDetector := sync.OnceFunc(func() {
+		go func() {
+			defer close(closed)
+			if err := d.Close(); err != nil {
+				t.Error(err)
+			}
+		}()
+		select {
+		case <-closed:
+			t.Error("Close returned before Detect")
+		case <-time.After(50 * time.Millisecond):
+		}
+	})
+
+	img := hookImage{image.NewGray(image.Rect(0, 0, 100, 100)), closeDetector}
+	if _, err := d.Detect(img); err != nil {
+		t.Fatal(err)
+	}
+	<-closed
+}
+
+type hookImage struct {
+	image.Image
+	onAt func()
+}
+
+func (h hookImage) At(x, y int) color.Color {
+	h.onAt()
+	return h.Image.At(x, y)
 }
 
 func TestWriteBGR(t *testing.T) {
