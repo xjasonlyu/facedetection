@@ -68,25 +68,17 @@ func Detect(img image.Image) ([]Face, error) {
 	return d.Detect(img)
 }
 
-// maxAlignedPixels is the number of pixels, with both sides aligned by
-// alignSide, at which the module fails to allocate memory.
-const maxAlignedPixels = 1 << 25
-
-// alignSide rounds n up to a multiple of 32, as the module does.
-func alignSide(n int) int {
-	return (n + 31) &^ 31
-}
-
 // checkImage returns an error if img is empty or too large.
 func checkImage(img image.Image) error {
 	if img == nil || img.Bounds().Empty() {
 		return ErrEmptyImage
 	}
 	size := img.Bounds().Size()
+	// The module rounds each side up to a multiple of 32.
+	pixels := ((size.X + 31) &^ 31) * ((size.Y + 31) &^ 31)
 	// The results have 16-bit coordinates, and the module cannot allocate enough
-	// memory for maxAlignedPixels or more.
-	if size.X > math.MaxInt16 || size.Y > math.MaxInt16 ||
-		alignSide(size.X)*alignSide(size.Y) >= maxAlignedPixels {
+	// memory for 1<<25 pixels or more.
+	if size.X > math.MaxInt16 || size.Y > math.MaxInt16 || pixels >= 1<<25 {
 		return fmt.Errorf("%w: %dx%d", ErrImageTooLarge, size.X, size.Y)
 	}
 	return nil
