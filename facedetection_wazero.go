@@ -123,7 +123,10 @@ func (d *Detector) closeLocked() error {
 		return nil
 	}
 	mod := d.mod
-	d.mod, d.malloc, d.free, d.facedetect = nil, nil, nil, nil
+	d.mod = nil
+	d.malloc = nil
+	d.free = nil
+	d.facedetect = nil
 	return mod.Close(context.Background())
 }
 
