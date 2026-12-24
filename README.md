@@ -5,7 +5,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/xjasonlyu/facedetection.svg)](https://pkg.go.dev/github.com/xjasonlyu/facedetection)
 [![License](https://img.shields.io/github/license/xjasonlyu/facedetection)](LICENSE)
 
-A Go library for detecting faces and facial landmarks in images, with no cgo, shared libraries, or external model files.
+A Go library for detecting faces and facial landmarks in images, without cgo, shared libraries, or external model files.
 
 It embeds [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
 
