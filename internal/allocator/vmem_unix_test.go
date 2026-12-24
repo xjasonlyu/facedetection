@@ -35,6 +35,6 @@ func TestReserveCommitRelease(t *testing.T) {
 	}
 	b[0] = 1
 	if err := release(b); err != nil {
-		t.Fatalf("release failed: %v", err)
+		t.Fatalf("release: %v", err)
 	}
 }

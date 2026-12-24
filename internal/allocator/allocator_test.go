@@ -44,10 +44,10 @@ func TestAllocateFallback(t *testing.T) {
 	// Zero cannot be reserved, and there is never enough address space for the rest.
 	for _, size := range []uint64{0, 1 << 62, 1 << 63} {
 		mem := allocate(0, size)
-		defer mem.Free()
 		if _, ok := mem.(*heapMemory); !ok {
 			t.Errorf("size %d: got %T, want *heapMemory", size, mem)
 		}
+		mem.Free()
 	}
 }
 

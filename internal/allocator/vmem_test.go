@@ -46,7 +46,7 @@ func TestVirtualMemory(t *testing.T) {
 	mem.Free()
 	mem.Free() // must be safe to call again
 	if b := mem.Reallocate(0); b != nil {
-		t.Errorf("got non-nil slice after Free")
+		t.Error("got non-nil slice after Free")
 	}
 	if b := mem.Reallocate(pageSize); b != nil {
 		t.Errorf("got %d bytes after Free, want nil", len(b))
