@@ -62,8 +62,9 @@ This is how it compares with the original C++ library and [pigo](https://github.
 | 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
 | 10 threads | 560 FPS | 240 FPS | 141 FPS |
 | Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
+| Average precision | 84.0% | 84.0% | 36.5% |
 
-The numbers don't say anything about accuracy. See [benchmark](benchmark) for other image sizes and how to run it yourself.
+The average precision is measured on the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), for faces of at least 20 pixels. See [benchmark](benchmark) for more results and how to run it yourself.
 
 ## License
 
