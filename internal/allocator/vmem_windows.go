@@ -12,7 +12,8 @@ func reserve(size int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Converting addr directly is safe here, but go vet reports it.
+	// addr points outside the Go heap, so converting it is safe,
+	// but go vet warns on unsafe.Pointer(addr).
 	p := *(*unsafe.Pointer)(unsafe.Pointer(&addr))
 	return unsafe.Slice((*byte)(p), size), nil
 }
