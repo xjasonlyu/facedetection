@@ -90,8 +90,8 @@ func TestDetect(t *testing.T) {
 
 func TestDetectGroup(t *testing.T) {
 	noses := []image.Point{
-		{292, 388}, {662, 296}, {976, 270}, {1343, 281}, {1606, 379}, // back row
-		{501, 565}, {873, 554}, {1242, 559}, // front row
+		{201, 259}, {442, 196}, {650, 178}, {895, 186}, {1071, 252}, // back row
+		{335, 376}, {583, 372}, {825, 374}, // front row
 	}
 
 	faces := mustDetect(t, readImage(t, "testdata/group.jpg"))
@@ -110,6 +110,19 @@ func TestDetectGroup(t *testing.T) {
 	}
 	if !slices.IsSortedFunc(faces, func(a, b Face) int { return cmp.Compare(b.Score, a.Score) }) {
 		t.Errorf("faces are not in descending order of score: %+v", faces)
+	}
+}
+
+// A photo of many people has small faces that are close together.
+func TestDetectCrowd(t *testing.T) {
+	faces := mustDetect(t, readImage(t, "testdata/crowd.jpg"))
+	if len(faces) != 31 {
+		t.Errorf("got %d faces, want 31: %+v", len(faces), faces)
+	}
+	for _, f := range faces {
+		if nose := f.Landmarks[2]; f.Score < 0.8 || !nose.In(f.Rect) {
+			t.Errorf("got %+v, want a score of at least 0.8 and a Rect around the nose", f)
+		}
 	}
 }
 
