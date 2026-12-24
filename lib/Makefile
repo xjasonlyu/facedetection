@@ -23,8 +23,7 @@ REPLACED = \
 	$(FDT)/highway/src/hw_image.cpp \
 	$(FDT)/highway/src/hw_kernels_hw.cpp
 
-# Loop strength reduction hides constant offsets, which wazero needs to skip
-# memory bounds checks.
+# -disable-lsr lets wazero skip more memory bounds checks.
 CXXFLAGS = \
 	--target=wasm32-wasi \
 	-std=c++17 \
