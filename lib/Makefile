@@ -18,7 +18,7 @@ SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
-# Kernels adapted to how wazero checks memory bounds.
+# Patched to use the kernels in wazero_kernels.h.
 KERNELS = $(FDT)/highway/src/hw_kernels_hw.cpp
 PATCHED_KERNELS = $(BUILD)/hw_kernels_hw.cpp
 
@@ -29,6 +29,7 @@ CXXFLAGS = \
 	-msimd128 \
 	-DHWY_WANT_WASM2 \
 	-fno-exceptions \
+	-I . \
 	-I $(FDT)/src \
 	-I $(FDT)/highway/include \
 	-I $(FDT)/highway/src \
