@@ -53,7 +53,7 @@ func (r heightRange) contains(b image.Rectangle) bool {
 }
 
 func runAccuracy() error {
-	libs := slices.DeleteFunc(slices.Clone(libraries), func(l library) bool { return l.name == baseline })
+	libs := slices.DeleteFunc(slices.Clone(libraries), func(lib library) bool { return lib.name == baseline })
 	photos, err := readLabels()
 	if err != nil {
 		return err
@@ -122,9 +122,11 @@ func detectAll(photos []photo, libs []library) error {
 
 	var wg sync.WaitGroup
 	var next atomic.Int64
-	errs := make(chan error, *threads)
-	for range *threads {
+	errs := make(chan error, *flagThreads)
+	for range *flagThreads {
 		wg.Go(func() {
+			// Intentionally not unlocked so that the OS thread carrying C++ TLS
+			// is terminated when the goroutine exits.
 			runtime.LockOSThread()
 			if err := detectNext(photos, libs, &z.Reader, &next); err != nil {
 				errs <- err
@@ -140,11 +142,13 @@ func detectAll(photos []photo, libs []library) error {
 
 func detectNext(photos []photo, libs []library, z *zip.Reader, next *atomic.Int64) error {
 	detectors := make([]detector, len(libs))
-	for i, l := range libs {
-		var err error
-		if detectors[i], err = l.new(); err != nil {
+	for i, lib := range libs {
+		d, err := lib.new()
+		if err != nil {
 			return err
 		}
+		defer d.Close()
+		detectors[i] = d
 	}
 	for {
 		i := int(next.Add(1)) - 1
@@ -164,28 +168,29 @@ func detectNext(photos []photo, libs []library, z *zip.Reader, next *atomic.Int6
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.name, err)
 		}
+		p.faces = make([][]facedetection.Face, len(detectors))
 		for j, d := range detectors {
 			faces, err := d.Detect(img)
 			if err != nil {
 				return fmt.Errorf("%s: %s: %w", p.name, libs[j].name, err)
 			}
-			p.faces = append(p.faces, faces)
+			p.faces[j] = faces
 		}
 	}
 }
 
 func printAccuracy(photos []photo, libs []library, minIoU float64, metric func([]detection, int) float64) {
 	fmt.Print("\n| Face height | Faces |")
-	for _, l := range libs {
-		fmt.Printf(" %s |", l.name)
+	for _, lib := range libs {
+		fmt.Printf(" %s |", lib.name)
 	}
 	fmt.Println("\n|---|---:|" + strings.Repeat("---:|", len(libs)))
 	for _, r := range heightRanges {
 		var total int
 		detections := make([][]detection, len(libs))
 		for _, p := range photos {
-			for _, l := range p.labels {
-				if !l.ignore && r.contains(l.rect) {
+			for _, lbl := range p.labels {
+				if !lbl.ignore && r.contains(lbl.rect) {
 					total++
 				}
 			}
@@ -208,23 +213,23 @@ type detection struct {
 
 // match leaves out faces whose label is ignored or outside r.
 func match(faces []facedetection.Face, labels []label, r heightRange, minIoU float64) []detection {
-	faces = slices.SortedStableFunc(slices.Values(faces),
-		func(a, b facedetection.Face) int { return cmp.Compare(b.Score, a.Score) })
+	faces = slices.Clone(faces)
+	slices.SortStableFunc(faces, func(a, b facedetection.Face) int { return cmp.Compare(b.Score, a.Score) })
 
 	var ds []detection
-	used := make([]bool, len(labels))
+	matched := make([]bool, len(labels))
 	for _, f := range faces {
 		best, bestIoU, ignored := -1, minIoU, false
-		for i, l := range labels {
-			v := iou(f.Rect, l.rect)
-			if l.ignore || !r.contains(l.rect) {
+		for i, lbl := range labels {
+			v := iou(f.Rect, lbl.rect)
+			if lbl.ignore || !r.contains(lbl.rect) {
 				ignored = ignored || v >= minIoU
-			} else if !used[i] && (v > bestIoU || best < 0 && v == bestIoU) {
+			} else if !matched[i] && (v > bestIoU || best < 0 && v == bestIoU) {
 				best, bestIoU = i, v
 			}
 		}
 		if best >= 0 {
-			used[best] = true
+			matched[best] = true
 			ds = append(ds, detection{f.Score, true})
 		} else if !ignored && r.contains(f.Rect) {
 			ds = append(ds, detection{f.Score, false})
@@ -246,7 +251,8 @@ type point struct{ correct, wrong int }
 
 // curve returns the number of detections down to each distinct score.
 func curve(ds []detection) []point {
-	ds = slices.SortedFunc(slices.Values(ds), func(a, b detection) int { return cmp.Compare(b.score, a.score) })
+	ds = slices.Clone(ds)
+	slices.SortFunc(ds, func(a, b detection) int { return cmp.Compare(b.score, a.score) })
 	var points []point
 	var p point
 	for i, d := range ds {

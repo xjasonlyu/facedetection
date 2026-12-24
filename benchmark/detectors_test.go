@@ -16,18 +16,19 @@ func detect(t *testing.T, name string) map[string][]facedetection.Face {
 		t.Fatal(err)
 	}
 	found := make(map[string][]facedetection.Face)
-	for _, l := range libraries {
-		d, err := l.new()
+	for _, lib := range libraries {
+		d, err := lib.new()
 		if err != nil {
 			t.Fatal(err)
 		}
+		defer d.Close()
 		faces, err := d.Detect(img)
 		if err != nil {
-			t.Fatalf("%s: %v", l.name, err)
+			t.Fatalf("%s: %v", lib.name, err)
 		}
 		for _, f := range faces {
 			if f.Score > 0.5 {
-				found[l.name] = append(found[l.name], f)
+				found[lib.name] = append(found[lib.name], f)
 			}
 		}
 	}
