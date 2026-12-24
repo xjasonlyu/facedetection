@@ -19,7 +19,7 @@ Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARG
 make accuracy
 ```
 
-This measures accuracy instead and requires `curl`. The first run downloads and SHA-256-verifies the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+This measures accuracy instead and requires `curl`. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
 
 ## Results
 
@@ -27,7 +27,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed
 
-| Image | libfacedetection | **facedetection** | pigo |
+| Image | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
 | 320x240, 1 thread | 2.64 ms / 378 FPS | 6.40 ms / 156 FPS | 9.03 ms / 111 FPS |
 | 640x480, 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
@@ -38,7 +38,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Peak memory
 
-| Image | libfacedetection | **facedetection** | pigo | baseline |
+| Image | libfacedetection | facedetection | pigo | baseline |
 |---|---:|---:|---:|---:|
 | 320x240, 1 thread | 17 MiB | 24 MiB | 14 MiB | 7 MiB |
 | 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
@@ -49,7 +49,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Average precision at IoU 0.5
 
-| Face height | Faces | libfacedetection | **facedetection** | pigo |
+| Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 79.7% | 79.7% | 31.8% |
 | 50–99 px | 4595 | 89.8% | 89.8% | 43.6% |
@@ -58,7 +58,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Average precision at IoU 0.3
 
-| Face height | Faces | libfacedetection | **facedetection** | pigo |
+| Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 86.8% | 86.8% | 36.1% |
 | 50–99 px | 4595 | 93.7% | 93.7% | 47.6% |
@@ -67,7 +67,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Recall at 1 false positive per 10 images (IoU 0.5)
 
-| Face height | Faces | libfacedetection | **facedetection** | pigo |
+| Face height | Faces | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 63.6% | 63.6% | 26.0% |
 | 50–99 px | 4595 | 86.0% | 86.0% | 40.2% |

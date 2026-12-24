@@ -24,7 +24,7 @@ go get github.com/xjasonlyu/facedetection
 
 ## Usage
 
-Use `Detect` to find the faces in an `image.Image`. Each face comes with a confidence score, a bounding box, and five facial landmarks (right eye, left eye, nose tip, right mouth corner, and left mouth corner, from the person's own perspective).
+Use `Detect` to find the faces in an `image.Image`. Each face comes with a confidence score, a bounding box, and five facial landmarks.
 
 ```go
 faces, err := facedetection.Detect(img)
@@ -64,7 +64,7 @@ Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code.
 
 This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go.
 
-| | libfacedetection | **facedetection** | pigo |
+| | libfacedetection | facedetection | pigo |
 |---|---:|---:|---:|
 | 1 thread | 10.01 ms / 100 FPS | 23.85 ms / 42 FPS | 46.22 ms / 22 FPS |
 | 10 threads | 560 FPS | 240 FPS | 141 FPS |
@@ -83,4 +83,4 @@ Copyright © 2026 Jason Lyu
 
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
-The embedded Wasm module includes third-party code under its own licenses. See [libfacedetection](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway). The example images are derived from NASA photos; see [testdata/README.md](testdata/README.md) for attribution.
+The embedded Wasm module includes third-party code under its own licenses. See [libfacedetection](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway).
