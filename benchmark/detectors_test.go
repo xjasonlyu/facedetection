@@ -8,8 +8,7 @@ import (
 	"github.com/xjasonlyu/facedetection"
 )
 
-// detect returns the faces with a score above 0.5 that each library finds in
-// the named image.
+// detect returns the faces that each library finds with a score above 0.5.
 func detect(t *testing.T, name string) map[string][]facedetection.Face {
 	t.Helper()
 	img, err := loadImage(name)
@@ -35,8 +34,7 @@ func detect(t *testing.T, name string) map[string][]facedetection.Face {
 	return found
 }
 
-// The two builds of libfacedetection must agree, apart from rounding, or
-// comparing their speed would be meaningless.
+// Both builds of libfacedetection must agree for a fair comparison.
 func TestSameFaces(t *testing.T) {
 	for _, img := range images {
 		found := detect(t, img.file)

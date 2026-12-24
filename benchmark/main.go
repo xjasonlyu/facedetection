@@ -1,5 +1,4 @@
-// Command benchmark compares the speed and memory of facedetection with
-// libfacedetection and pigo, and prints the results as Markdown.
+// Command benchmark compares the speed and memory of face detection libraries.
 package main
 
 import (
@@ -33,10 +32,9 @@ var images = []struct{ file, size string }{
 	{"astronaut_class_1998.jpg", "1920x1080"},
 }
 
-// A benchCase is one cell of the tables.
 type benchCase struct {
 	Library string
-	Image   string // file name
+	Image   string
 	Threads int
 }
 
@@ -68,8 +66,7 @@ func main() {
 		log.Fatal("-rounds and -threads must be at least 1")
 	}
 	results := make(map[benchCase][]result)
-	// Finish a round before starting the next one, so that a slowdown of the
-	// machine does not affect only one library.
+	// Alternate between the libraries, so that a slowdown affects all of them.
 	for i := range *rounds {
 		for _, c := range cases() {
 			fmt.Fprintf(os.Stderr, "\r\033[Kround %d/%d: %s %s", i+1, *rounds, c.Library, c.Image)
@@ -98,8 +95,7 @@ func cases() []benchCase {
 
 func threadCounts() []int { return slices.Compact([]int{1, *threads}) }
 
-// spawn measures c in a new process, because the peak memory of a process never
-// goes down.
+// spawn measures c in a new process, because peak memory never goes down.
 func spawn(c benchCase) (r result, err error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -167,7 +163,6 @@ func measure(c benchCase) (result, error) {
 	return r, err
 }
 
-// loadImage returns the named image from testdata.
 func loadImage(name string) (*image.RGBA, error) {
 	f, err := os.Open("../testdata/" + name)
 	if err != nil {
@@ -183,7 +178,7 @@ func loadImage(name string) (*image.RGBA, error) {
 	return dst, nil
 }
 
-// peakMemory returns the peak resident memory of this process in MiB.
+// peakMemory returns the peak resident memory in MiB.
 func peakMemory() (float64, error) {
 	var u syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &u); err != nil {
@@ -217,8 +212,7 @@ func printTables(results map[benchCase][]result) {
 	})
 }
 
-// printTable prints a table with the given cells. It leaves out the libraries
-// whose cells are empty.
+// printTable leaves out libraries whose cells are empty.
 func printTable(cell func(benchCase) string) {
 	var header, rule strings.Builder
 	header.WriteString("\n| Image |")

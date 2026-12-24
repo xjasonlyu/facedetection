@@ -1,14 +1,14 @@
 override BUILD = ../lib/build
 NATIVE = $(BUILD)/libfacedetection.so
 
-# -mod=mod updates go.mod when the parent module needs newer dependencies.
+# -mod=mod keeps go.mod in step with the parent module.
 run: $(NATIVE)
 	go run -mod=mod . $(ARGS)
 
 test: $(NATIVE)
 	go test -mod=mod ./...
 
-# Provides the pinned sources and the list of files to compile.
+# Defines the sources to compile.
 include ../lib/Makefile
 
 NATIVE_CXX = c++
@@ -21,7 +21,7 @@ NATIVE_CXXFLAGS = \
 	-I $(FDT)/highway/src \
 	-I $(HWY)
 
-# The default backend of the upstream CMake project on x86.
+# The upstream default on x86.
 ifeq ($(shell uname -m),x86_64)
 NATIVE_CXXFLAGS += \
 	-mavx2 \

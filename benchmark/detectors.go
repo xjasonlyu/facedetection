@@ -11,7 +11,6 @@ import (
 	"github.com/xjasonlyu/facedetection"
 )
 
-// A detector finds the faces in an image whose bounds start at the origin.
 type detector interface {
 	Detect(img *image.RGBA) ([]facedetection.Face, error)
 }
@@ -21,7 +20,6 @@ type library struct {
 	new  func() (detector, error)
 }
 
-// libraries are the libraries to compare, in the order of the table columns.
 var libraries = []library{
 	{"libfacedetection", newNativeDetector},
 	{"facedetection", newWasmDetector},
@@ -29,15 +27,13 @@ var libraries = []library{
 	{baseline, func() (detector, error) { return noDetector{}, nil }},
 }
 
-// baseline is the name of the detector that does nothing. Its memory is what
-// the benchmark itself uses.
+// baseline shows how much memory the benchmark itself uses.
 const baseline = "baseline"
 
 type noDetector struct{}
 
 func (noDetector) Detect(*image.RGBA) ([]facedetection.Face, error) { return nil, nil }
 
-// loadNative returns facedetect_hw_cnn from the library that the Makefile builds.
 var loadNative = sync.OnceValues(func() (f func(result, bgr *byte, width, height, step int32) *int32, err error) {
 	lib, err := purego.Dlopen("../lib/build/libfacedetection.so", purego.RTLD_NOW)
 	if err != nil {
@@ -47,9 +43,8 @@ var loadNative = sync.OnceValues(func() (f func(result, bgr *byte, width, height
 	return f, nil
 })
 
-// nativeDetector calls the C++ library that the Wasm module is built from. The
-// library keeps its workspace in thread-local storage, so the caller must stay
-// on the same thread.
+// nativeDetector must stay on one thread, because the C++ library uses
+// thread-local storage.
 type nativeDetector struct {
 	detect func(result, bgr *byte, width, height, step int32) *int32
 	result [0x9000]byte
@@ -106,7 +101,7 @@ func (d wasmDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	return d.Detector.Detect(img)
 }
 
-// pigoDetector uses the parameters from the example in the README of pigo.
+// pigoDetector uses the parameters from pigo's README.
 type pigoDetector struct{ *pigo.Pigo }
 
 func (d pigoDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
