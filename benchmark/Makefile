@@ -34,7 +34,7 @@ NATIVE_CXXFLAGS += \
 endif
 
 $(NATIVE): $(FDT) $(HWY) Makefile
-	$(NATIVE_CXX) $(NATIVE_CXXFLAGS) -shared -o $@ $(filter $(FDT)/%,$(SOURCES))
+	$(NATIVE_CXX) $(NATIVE_CXXFLAGS) -shared -o $@ $(FDT_SOURCES)
 
 ifeq ($(shell uname -s),Darwin)
 SHA256SUM = shasum -a 256

@@ -13,11 +13,16 @@ HWY = $(BUILD)/highway-$(HWY_COMMIT)
 CXX = zig c++
 GIT_CLONE = git -c advice.detachedHead=false clone -q --depth 1
 
-SOURCES = \
-	libcxx_patch.cpp \
+FDT_SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
+SOURCES = \
+	wazero_kernels.cpp \
+	libcxx_patch.cpp \
+	$(filter-out %/hw_image.cpp %/hw_kernels_hw.cpp,$(FDT_SOURCES))
+
+# -disable-lsr lets wazero skip more memory bounds checks.
 CXXFLAGS = \
 	--target=wasm32-wasi \
 	-std=c++17 \
@@ -25,6 +30,7 @@ CXXFLAGS = \
 	-msimd128 \
 	-DHWY_WANT_WASM2 \
 	-fno-exceptions \
+	-mllvm -disable-lsr \
 	-I $(FDT)/src \
 	-I $(FDT)/highway/include \
 	-I $(FDT)/highway/src \
