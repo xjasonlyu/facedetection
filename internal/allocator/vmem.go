@@ -4,24 +4,23 @@ package allocator
 
 import (
 	"math"
-	"strconv"
 
 	"github.com/tetratelabs/wazero/experimental"
 )
 
 var _ experimental.LinearMemory = (*virtualMemory)(nil)
 
-// allocate reserves address space for a memory of up to max bytes. If that
-// fails, or on 32-bit platforms, it returns a memory on the Go heap.
-func allocate(_, max uint64) experimental.LinearMemory {
-	if strconv.IntSize < 64 || max == 0 || max > math.MaxInt {
+// allocate reserves address space for a memory of up to maxSize bytes. If that
+// fails, it returns a memory on the Go heap.
+func allocate(_, maxSize uint64) experimental.LinearMemory {
+	if maxSize > math.MaxInt {
 		return new(heapMemory)
 	}
-	buf, err := reserve(int(max))
+	b, err := reserve(int(maxSize))
 	if err != nil {
 		return new(heapMemory)
 	}
-	return &virtualMemory{buf: buf[:0:len(buf)]}
+	return &virtualMemory{buf: b[:0]}
 }
 
 // virtualMemory is a memory outside the Go heap. It grows in place, so its
@@ -35,7 +34,7 @@ type virtualMemory struct {
 // Reallocate grows the memory to size bytes, which must be a multiple of the
 // Wasm page size, and so of the system page size.
 func (m *virtualMemory) Reallocate(size uint64) []byte {
-	if m.buf == nil || size > uint64(cap(m.buf)) {
+	if size > uint64(cap(m.buf)) {
 		return nil
 	}
 	if n := uint64(len(m.buf)); size > n {

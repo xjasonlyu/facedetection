@@ -1,10 +1,6 @@
 package allocator
 
-import (
-	"math"
-
-	"github.com/tetratelabs/wazero/experimental"
-)
+import "github.com/tetratelabs/wazero/experimental"
 
 var _ experimental.LinearMemory = (*heapMemory)(nil)
 
@@ -15,9 +11,6 @@ type heapMemory struct {
 }
 
 func (m *heapMemory) Reallocate(size uint64) []byte {
-	if size > math.MaxInt {
-		return nil
-	}
 	if n := uint64(len(m.buf)); size > n {
 		m.buf = append(m.buf, make([]byte, size-n)...)
 	}
