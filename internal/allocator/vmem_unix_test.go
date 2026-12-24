@@ -34,18 +34,3 @@ func TestVirtualMemoryCommitError(t *testing.T) {
 		t.Errorf("got[0] = %d, want 42", got[0])
 	}
 }
-
-func TestReserveCommitRelease(t *testing.T) {
-	b, err := reserve(pageSize)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := commit(b); err != nil {
-		_ = release(b)
-		t.Fatal(err)
-	}
-	b[0] = 1
-	if err := release(b); err != nil {
-		t.Fatalf("release: %v", err)
-	}
-}

@@ -62,9 +62,9 @@ func New() (Detector, error) {
 //
 // Detect does not scale img, and its time and memory grow with the number of
 // pixels. A 12-megapixel photo can take over a gigabyte, or several where the
-// memory is on the Go heap, such as on Windows and 32-bit platforms. This may
-// crash the process if it runs out of memory. Images larger than about 33
-// megapixels return an error. Callers should scale down large images first.
+// memory is on the Go heap, such as on 32-bit platforms. This may crash the
+// process if it runs out of memory. Images larger than about 33 megapixels
+// return an error. Callers should scale down large images first.
 //
 // The results include faces with scores as low as 0.2, many of which are false
 // positives. Callers should discard those below a threshold of their choice.

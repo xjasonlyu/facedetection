@@ -1,4 +1,4 @@
-//go:build unix
+//go:build unix || windows
 
 package allocator
 
@@ -60,5 +60,20 @@ func TestVirtualMemory(t *testing.T) {
 	}
 	if b := mem.Reallocate(pageSize); b != nil {
 		t.Errorf("got %d bytes after Free, want nil", len(b))
+	}
+}
+
+func TestReserveCommitRelease(t *testing.T) {
+	b, err := reserve(2 * pageSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := commit(b[:pageSize]); err != nil {
+		_ = release(b)
+		t.Fatal(err)
+	}
+	b[0] = 1
+	if err := release(b); err != nil {
+		t.Fatalf("release: %v", err)
 	}
 }
