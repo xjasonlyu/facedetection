@@ -33,7 +33,7 @@ NATIVE_CXXFLAGS += \
 	-DFDT_HW_ENABLE_HYBRID_CEILING=1
 endif
 
-$(NATIVE): $(FDT) $(HWY) Makefile
+$(NATIVE): $(FDT) $(HWY) Makefile ../lib/Makefile
 	$(NATIVE_CXX) $(NATIVE_CXXFLAGS) -shared -o $@ $(FDT_SOURCES)
 
 ifeq ($(shell uname -s),Darwin)
