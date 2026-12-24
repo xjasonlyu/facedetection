@@ -18,7 +18,6 @@ SOURCES = \
 	$(FDT)/src/facedetectcnn-data.cpp \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
-# wazero_kernels.cpp includes these files.
 REPLACED = \
 	$(FDT)/highway/src/hw_image.cpp \
 	$(FDT)/highway/src/hw_kernels_hw.cpp
