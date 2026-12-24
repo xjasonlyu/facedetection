@@ -9,7 +9,11 @@ import (
 
 // runImages runs f as a sub-benchmark for each test image, named after its size.
 func runImages(b *testing.B, f func(b *testing.B, img image.Image)) {
-	for _, name := range []string{"astronaut.jpg", "astronaut_class_2013.jpg", "astronaut_class_1998.jpg"} {
+	for _, name := range []string{
+		"astronaut.jpg",
+		"astronaut_class_2013.jpg",
+		"astronaut_class_1998.jpg",
+	} {
 		img := readImage(b, "testdata/"+name)
 		size := img.Bounds().Size()
 		b.Run(fmt.Sprintf("%dx%d", size.X, size.Y), func(b *testing.B) {
