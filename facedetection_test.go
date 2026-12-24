@@ -94,7 +94,7 @@ func TestDetectGroup(t *testing.T) {
 		{166, 187}, {289, 185}, {413, 186}, // front row
 	}
 
-	faces := mustDetect(t, readImage(t, "testdata/astronauts_2013.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/astronaut_class_2013.jpg"))
 	if len(faces) != len(noses) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
@@ -115,7 +115,7 @@ func TestDetectGroup(t *testing.T) {
 
 // A photo of many people has small faces that are close together.
 func TestDetectCrowd(t *testing.T) {
-	faces := mustDetect(t, readImage(t, "testdata/astronauts_1998.jpg"))
+	faces := mustDetect(t, readImage(t, "testdata/astronaut_class_1998.jpg"))
 	if len(faces) != 31 {
 		t.Errorf("got %d faces, want 31: %+v", len(faces), faces)
 	}
