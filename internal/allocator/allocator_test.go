@@ -33,11 +33,10 @@ func testGrow(t *testing.T, mem experimental.LinearMemory) {
 	b[3*pageSize-1] = 3
 }
 
-func TestNewContext(t *testing.T) {
-	ctx := t.Context()
-	if NewContext(ctx) == ctx {
-		t.Fatal("NewContext returned the same context")
-	}
+func TestNew(t *testing.T) {
+	mem := New().Allocate(0, 3*pageSize)
+	defer mem.Free()
+	testGrow(t, mem)
 }
 
 func TestAllocateFallback(t *testing.T) {

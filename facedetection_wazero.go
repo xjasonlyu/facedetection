@@ -11,6 +11,7 @@ import (
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental"
 
 	"github.com/xjasonlyu/facedetection/internal/allocator"
 )
@@ -54,7 +55,7 @@ func newDetector() (Detector, error) {
 	config := wazero.NewModuleConfig().
 		WithName("").
 		WithStartFunctions("_initialize")
-	ctx := allocator.NewContext(context.Background())
+	ctx := experimental.WithMemoryAllocator(context.Background(), allocator.New())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
 		return nil, fmt.Errorf("facedetection: %w", err)
