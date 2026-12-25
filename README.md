@@ -55,7 +55,7 @@ for _, img := range images {
 }
 ```
 
-`Detect` does not scale the input image: time and memory grow with the number of pixels, so scale down large photos first. On 64-bit Unix and Windows, a `Detector`'s linear memory grows in place outside the Go heap, so it does not count toward `GOMEMLIMIT` or appear in heap profiles. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
@@ -72,9 +72,11 @@ This is how it compares with the original C++ library and [pigo](https://github.
 
 Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), for faces at least 20 pixels tall. See [benchmark/README.md](benchmark/README.md) for more results and how to run it yourself.
 
+`Detect` does not scale the input image: time and memory grow with the number of pixels, so scale down large photos first. On 64-bit Unix and Windows, a `Detector`'s linear memory grows in place outside the Go heap, so it does not count toward `GOMEMLIMIT` or appear in heap profiles.
+
 ## Building the Wasm module
 
-`lib/libfacedetection.wasm` is compiled from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway) with Zig (`make -C lib`). CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/libfacedetection.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
