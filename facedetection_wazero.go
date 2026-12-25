@@ -38,17 +38,19 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	return r, m
 })
 
-// A Detector detects faces in images. It reuses its memory between calls.
-// A Detector must be created with [New].
+// A Detector detects faces in images and reuses its memory between calls.
+// Call [New] to create one.
 //
 // A Detector is not safe for concurrent use by multiple goroutines.
-// Use one Detector per goroutine instead.
+// Use one per goroutine instead.
 type Detector struct {
 	// mu serializes Detect and Close so a concurrent Close waits for Detect
 	// to finish.
-	mu                       sync.Mutex
-	mod                      api.Module
-	malloc, free, facedetect api.Function
+	mu         sync.Mutex
+	mod        api.Module
+	malloc     api.Function
+	free       api.Function
+	facedetect api.Function
 }
 
 // New returns a new [Detector].
