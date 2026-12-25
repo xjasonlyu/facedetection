@@ -18,8 +18,8 @@ FDT_SOURCES = \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
 SOURCES = \
-	wazero_kernels.cpp \
 	wasm_stubs.cpp \
+	wazero_kernels.cpp \
 	$(filter-out %/hw_image.cpp %/hw_kernels_hw.cpp,$(FDT_SOURCES))
 
 # -disable-lsr lets wazero skip more memory bounds checks.
