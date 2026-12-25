@@ -80,7 +80,7 @@ Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average 
 
 Issues and pull requests are welcome. Run `go test ./...` to test your changes.
 
-`lib/yunet.wasm` is compiled from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). To rebuild it, run `make -C lib` with Zig 0.17.1 and Git 2.49 or later. CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/yunet.wasm` is compiled from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). To rebuild it, run `make -C lib` with Zig installed. CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
