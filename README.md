@@ -14,7 +14,7 @@ It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) 
 | :---: | :---: |
 | <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
 
-The photos are from NASA. See [testdata/README.md](testdata/README.md) for credits.
+<p align="center"><sub>Photos: NASA (<a href="testdata/README.md">credits</a>)</sub></p>
 
 ## Install
 
@@ -60,7 +60,10 @@ for _, img := range images {
 }
 ```
 
-`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+> [!TIP]
+> `Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first.
+
+See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
