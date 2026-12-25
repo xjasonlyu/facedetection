@@ -38,12 +38,8 @@ for _, face := range faces {
 		fmt.Println(face.Score, face.Rect, face.Landmarks)
 	}
 }
-```
-
-For [astronaut.jpg](testdata/astronaut.jpg), this prints the following:
-
-```text
-0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
+// Output:
+// 0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
 ```
 
 To process multiple images, create a `Detector` and reuse it, then close it when done. A `Detector` is not safe for concurrent use, so each goroutine needs its own.
