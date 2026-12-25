@@ -5,7 +5,7 @@ HWY_REPO = https://github.com/google/highway
 HWY_COMMIT = ac0d5d297b13ab1b89f48484fc7911082d76a93f
 
 BUILD = build
-WASM = libfacedetection.wasm
+WASM = yunet.wasm
 
 FDT = $(BUILD)/yunet-$(FDT_COMMIT)
 HWY = $(BUILD)/highway-$(HWY_COMMIT)

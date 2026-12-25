@@ -75,7 +75,7 @@ Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average 
 
 ## Build Wasm
 
-`lib/libfacedetection.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/yunet.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
