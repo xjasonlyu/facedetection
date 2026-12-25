@@ -103,7 +103,7 @@ pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 ### Accuracy
 
-The WIDER FACE validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set, so it has not seen these photos, but it may still have an advantage over pigo.
+The WIDER FACE validation set contains 3226 images. YuNet was trained on a separate split of the same dataset, which may give it an advantage over pigo.
 
 **Matching** is based on the intersection over union (IoU) of the predicted and labeled boxes, with a threshold of 0.5. Because pigo returns square boxes, which fit the labels less well, results at a threshold of 0.3 are also included.
 
@@ -112,8 +112,8 @@ The WIDER FACE validation set has 3226 photos with labeled faces. The YuNet mode
 - For a match, the height of the labeled face determines the range, even if the predicted box falls outside it.
 - For an unmatched detection, the height of the predicted box determines the range. The detection counts as a false positive unless its IoU with an ignored or out-of-range label meets the threshold.
 
-**Average precision (AP)** is the area under the interpolated precision–recall curve. This allows detectors to be compared even if their confidence scores use different scales.
+**Average precision (AP)** is the area under the interpolated precision–recall curve. It lets you compare detectors even when they use different confidence scales.
 
-**Recall** is the share of labeled faces that are found. The recall table shows the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
+**Recall** is the share of labeled faces that are found. The recall table shows the highest recall each detector can achieve with at most 322 false positives across the 3226 images, or about 1 per 10. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
-These results are not directly comparable to published WIDER FACE results, which use the Easy, Medium, and Hard subsets. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.
+The official WIDER FACE evaluation groups faces into Easy, Medium, and Hard subsets, so the results are not directly comparable. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.
