@@ -89,6 +89,34 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 | 100 px or more | 2734 | 92.1% | 92.1% | 50.1% |
 | All | 19925 | 68.6% | 68.6% | 22.7% |
 
+### Raspberry Pi 5
+
+Raspberry Pi 5 (4 CPUs), linux/arm64, go1.27.5
+
+Accuracy wasn't measured on this device.
+
+#### Speed
+
+| Image | Threads | YuNet | facedetection | pigo |
+|---|---:|---:|---:|---:|
+| 320x240 | 1 | 13.24 ms / 76 FPS | 17.75 ms / 56 FPS | 32.11 ms / 31 FPS |
+| 640x480 | 1 | 49.96 ms / 20 FPS | 67.25 ms / 15 FPS | 163.10 ms / 6 FPS |
+| 1920x1080 | 1 | 331.68 ms / 3 FPS | 487.11 ms / 2 FPS | 1396.89 ms / 1 FPS |
+| 320x240 | 4 | 141 FPS | 112 FPS | 119 FPS |
+| 640x480 | 4 | 38 FPS | 27 FPS | 24 FPS |
+| 1920x1080 | 4 | 5 FPS | 3 FPS | 3 FPS |
+
+#### Peak memory
+
+| Image | Threads | YuNet | facedetection | pigo | Baseline |
+|---|---:|---:|---:|---:|---:|
+| 320x240 | 1 | 18 MiB | 22 MiB | 12 MiB | 7 MiB |
+| 640x480 | 1 | 44 MiB | 48 MiB | 13 MiB | 8 MiB |
+| 1920x1080 | 1 | 245 MiB | 252 MiB | 32 MiB | 18 MiB |
+| 320x240 | 4 | 45 MiB | 52 MiB | 13 MiB | 7 MiB |
+| 640x480 | 4 | 144 MiB | 152 MiB | 17 MiB | 8 MiB |
+| 1920x1080 | 4 | 920 MiB | 943 MiB | 46 MiB | 18 MiB |
+
 ## How it works
 
 ### Speed and memory usage
