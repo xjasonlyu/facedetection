@@ -7,7 +7,7 @@ This compares the speed, memory, and accuracy of facedetection with two other li
 
 ## Run
 
-Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
+Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
 
 ```bash
 make run
