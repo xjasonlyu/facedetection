@@ -55,7 +55,7 @@ for _, img := range images {
 }
 ```
 
-See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
@@ -71,8 +71,6 @@ This is how it compares with the original C++ library and [pigo](https://github.
 | Average precision | 84.0% | 84.0% | 36.5% |
 
 Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), for faces at least 20 pixels tall. See [benchmark/README.md](benchmark/README.md) for more results and how to run it yourself.
-
-`Detect` does not scale the input image: time and memory grow with the number of pixels, so scale down large photos first. On 64-bit Unix and Windows, a `Detector`'s linear memory grows in place outside the Go heap, so it does not count toward `GOMEMLIMIT` or appear in heap profiles.
 
 ## Building the Wasm module
 
