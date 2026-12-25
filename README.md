@@ -74,7 +74,7 @@ On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native 
 | Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
 | Average precision | 84.0% | 84.0% | 36.5% |
 
-Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
+Speed and memory usage are measured using a 640×480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
 
 ## Contributing
 
