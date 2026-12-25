@@ -40,7 +40,7 @@ for _, face := range faces {
 // 0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
 ```
 
-Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) has a confidence score, a bounding box, and five landmarks: the eyes, the tip of the nose, and the corners of the mouth. For each pair, the subject's right side comes first.
+Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) has a confidence score, a bounding box, and five landmarks: the eyes, the tip of the nose, and the corners of the mouth. For each pair, the landmark on the subject's right comes first.
 
 To process multiple images, use a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detector), which reuses memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
