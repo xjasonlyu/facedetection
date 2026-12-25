@@ -1,5 +1,5 @@
 override BUILD = ../lib/build
-NATIVE = $(BUILD)/libfacedetection.so
+NATIVE = $(BUILD)/libyunet.so
 
 # -mod=mod keeps go.mod in step with the parent module.
 run: $(NATIVE)

@@ -1,4 +1,4 @@
-// Replaces the image conversion and the convolution kernels of libfacedetection
+// Replaces the image conversion and the convolution kernels of YuNet
 // for the most common sizes with versions that need few memory bounds checks in
 // wazero. They add in the same order as upstream, so the results are identical.
 // Even small changes can make this slower, so run the benchmark after any.

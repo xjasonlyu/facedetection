@@ -1,13 +1,13 @@
-FDT_REPO = https://github.com/ShiqiYu/libfacedetection
+FDT_REPO = https://github.com/ShiqiYu/YuNet
 FDT_COMMIT = acf7b254121927e7dced30e233a2e03119f28ea2
 
 HWY_REPO = https://github.com/google/highway
 HWY_COMMIT = ac0d5d297b13ab1b89f48484fc7911082d76a93f
 
 BUILD = build
-WASM = libfacedetection.wasm
+WASM = yunet.wasm
 
-FDT = $(BUILD)/libfacedetection-$(FDT_COMMIT)
+FDT = $(BUILD)/yunet-$(FDT_COMMIT)
 HWY = $(BUILD)/highway-$(HWY_COMMIT)
 
 CXX = zig c++

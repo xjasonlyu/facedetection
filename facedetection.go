@@ -1,8 +1,8 @@
-// Package facedetection detects faces in images using [libfacedetection].
+// Package facedetection detects faces in images using [YuNet].
 //
 // The library is compiled to WebAssembly and embedded, so cgo is not required.
 //
-// [libfacedetection]: https://github.com/ShiqiYu/libfacedetection
+// [YuNet]: https://github.com/ShiqiYu/YuNet
 package facedetection
 
 import (

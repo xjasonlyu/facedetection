@@ -16,7 +16,7 @@ import (
 	"github.com/xjasonlyu/facedetection/internal/allocator"
 )
 
-//go:embed lib/libfacedetection.wasm
+//go:embed lib/yunet.wasm
 var wasmBinary []byte
 
 // Constants from facedetect_hw.h.
