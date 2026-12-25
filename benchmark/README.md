@@ -109,4 +109,4 @@ Each height range is evaluated separately. Matches are grouped by the height of 
 
 Each row of the recall table reports the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
-The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both builds of YuNet also discard detections with scores below 0.2, which slightly lowers their average precision.
+The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.
