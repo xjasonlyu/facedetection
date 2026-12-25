@@ -89,5 +89,3 @@ Copyright © 2026 Jason Lyu
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
 The embedded Wasm module includes third-party code under its own licenses. See [YuNet](lib/LICENSE.yunet) and [Highway](lib/LICENSE.highway).
-
-The example photos are from NASA. See [testdata/README.md](testdata/README.md) for credits.
