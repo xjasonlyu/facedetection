@@ -25,6 +25,19 @@
 #undef Depthwise3x3Hw
 #undef Depthwise3x3HwRelu
 
+// Implemented in Go, with assembly for some CPUs. It returns false without
+// writing to out if it doesn't support the CPU or the layer size.
+extern "C" __attribute__((import_module("env"), import_name("pointwise"))) bool
+HostPointwise(float* out,
+              const float* in,
+              const float* weights,
+              const float* biases,
+              int pixels,
+              int in_step,
+              int channels,
+              int out_channels,
+              bool do_relu);
+
 namespace fdt {
 namespace hw {
 namespace {
@@ -250,6 +263,12 @@ bool Pointwise(const ConstBlobView& input,
         filter.channels % 4 != 0 ||
         filter.out_channels != output.channel_step) {
         return false;
+    }
+    if (HostPointwise(output.data, input.data, filter.weights.data(),
+                      filter.biases.data(), output.rows * output.cols,
+                      input.channel_step, UsedChannels(filter),
+                      filter.out_channels, do_relu)) {
+        return true;
     }
     switch (filter.out_channels) {
         case 16:

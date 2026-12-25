@@ -6,7 +6,7 @@ These benchmarks measure speed, peak memory usage, and detection accuracy for th
 - [facedetection](../README.md) runs YuNet as WebAssembly with [wazero](https://wazero.io/).
 - [pigo](https://github.com/esimov/pigo) is a pure Go face detector configured as shown in its README.
 
-Both YuNet builds use the same upstream commit. The native build uses the unmodified sources. The Wasm build includes [kernels tuned for wazero](../lib/wazero_kernels.cpp), so the timing difference is only a rough estimate of WebAssembly overhead.
+Both YuNet builds use the same upstream commit. The native build uses the unmodified sources. The Wasm build includes [kernels tuned for wazero](../lib/wazero_kernels.cpp) and uses [Go assembly](../internal/kernel) on some `amd64` CPUs, so the timing difference is only a rough estimate of WebAssembly overhead.
 
 ## Run
 
