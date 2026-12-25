@@ -89,9 +89,11 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed and memory usage
 
-Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8, and 31 people. They are decoded in advance. The time includes converting the pixels to the format that the library needs.
+Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include converting the pixels to the format that each library needs.
 
-Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. Memory usage is the peak of the whole process, and the baseline is the same process without a detector.
+Each measurement runs in a separate process with one detector per thread. The tables show the median of five runs. Multithreaded results show the total FPS across all threads.
+
+Peak memory is the maximum resident set size (RSS) of the entire process. The baseline column shows the same measurement with no detector.
 
 The time pigo takes also depends on its parameters, such as the smallest face to look for, which is 20 pixels here.
 
