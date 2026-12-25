@@ -101,11 +101,11 @@ pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 The validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
 
-A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
+A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall are ignored.
 
 Average precision (AP) is the area under the interpolated precision–recall curve. It allows detectors with different confidence score scales to be compared.
 
-Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Detections without a match count as false positives in the range of their own height, unless they overlap a label that doesn't count or is in another range.
+Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Unmatched detections are grouped by the height of the predicted box. They count as false positives unless their IoU with an ignored or out-of-range label meets the threshold.
 
 Each row of the recall table reports the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
