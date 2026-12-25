@@ -103,7 +103,7 @@ The validation set has 3226 photos with labeled faces. The YuNet model was train
 
 A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
 
-Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales.
+Average precision (AP) is the area under the interpolated precision–recall curve. It allows detectors with different confidence score scales to be compared.
 
 Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Detections without a match count as false positives in the range of their own height, unless they overlap a label that doesn't count or is in another range.
 
