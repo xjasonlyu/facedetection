@@ -74,13 +74,13 @@ On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native 
 | Peak memory, 1 thread | 43 MiB | 50 MiB | 14 MiB |
 | Average precision | 84.0% | 84.0% | 36.5% |
 
-Speed and memory usage are measured using a 640×480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
+Speed and memory usage are measured using a 640×480 [group photo](testdata/astronaut_class_2013.jpg) on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
 
-On other devices, detecting faces in the same image with one thread takes:
+On other devices, detecting faces in the same 640×480 photo with one thread takes:
 
 | Device | YuNet (C++) | facedetection |
 |---|---:|---:|
-| AMD Ryzen 9 9950X (virtual machine) | 12.06 ms / 83 FPS | 18.18 ms / 55 FPS |
+| AMD Ryzen 9 9950X | 12.06 ms / 83 FPS | 18.18 ms / 55 FPS |
 | Raspberry Pi 5 | 49.96 ms / 20 FPS | 67.25 ms / 15 FPS |
 
 ## Contributing
