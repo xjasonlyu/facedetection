@@ -19,7 +19,7 @@ FDT_SOURCES = \
 
 SOURCES = \
 	wazero_kernels.cpp \
-	libcxx_patch.cpp \
+	wasm_stubs.cpp \
 	$(filter-out %/hw_image.cpp %/hw_kernels_hw.cpp,$(FDT_SOURCES))
 
 # -disable-lsr lets wazero skip more memory bounds checks.
