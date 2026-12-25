@@ -7,7 +7,7 @@ HWY_COMMIT = ac0d5d297b13ab1b89f48484fc7911082d76a93f
 BUILD = build
 WASM = libfacedetection.wasm
 
-FDT = $(BUILD)/libfacedetection-$(FDT_COMMIT)
+FDT = $(BUILD)/yunet-$(FDT_COMMIT)
 HWY = $(BUILD)/highway-$(HWY_COMMIT)
 
 CXX = zig c++
