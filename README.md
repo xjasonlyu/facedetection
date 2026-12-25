@@ -24,7 +24,7 @@ go get github.com/xjasonlyu/facedetection
 
 ## Usage
 
-[`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence. Here, `img` is the decoded [astronaut photo](testdata/astronaut.jpg). See [example_test.go](example_test.go) for complete examples.
+[`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence. The example below uses this [astronaut photo](testdata/astronaut.jpg) as `img`. See [example_test.go](example_test.go) for complete code.
 
 ```go
 faces, err := facedetection.Detect(img)
