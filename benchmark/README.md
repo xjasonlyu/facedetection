@@ -103,8 +103,10 @@ The validation set has 3226 photos with labeled faces. The YuNet model was train
 
 A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
 
-Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it.
+Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales.
 
-In the recall table, every row allows the same number of false positives, which is 1 per 10 images across all 3226 photos. The "All" row counts the false positives of every range, so its recall can be lower than that of the individual ranges.
+Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Detections without a match count as false positives in the range of their own height, unless they overlap a label that doesn't count or is in another range.
+
+Each row of the recall table reports the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
 The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both builds of YuNet also discard detections with scores below 0.2, which slightly lowers their average precision.
