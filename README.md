@@ -61,7 +61,7 @@ for _, img := range images {
 ```
 
 > [!TIP]
-> Scale down large images before calling `Detect`. It processes images at full resolution, so its time and memory grow with the number of pixels.
+> `Detect` processes images at full resolution. Scale down large images first to reduce processing time and memory usage.
 
 ## Performance
 
