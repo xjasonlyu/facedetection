@@ -14,8 +14,6 @@ It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) 
 | :---: | :---: |
 | <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
 
-<p align="center"><sub>Photos: NASA (<a href="testdata/README.md">credits</a>)</sub></p>
-
 ## Install
 
 Requires Go 1.25 or later.
@@ -26,7 +24,7 @@ go get github.com/xjasonlyu/facedetection
 
 ## Usage
 
-Use `Detect` to find the faces in an `image.Image`. Each face comes with a confidence score, a bounding box, and five facial landmarks.
+Use `Detect` to find the faces in an `image.Image`. Each face comes with a confidence score, a bounding box, and five facial landmarks. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ```go
 faces, err := facedetection.Detect(img)
@@ -63,8 +61,6 @@ for _, img := range images {
 > [!TIP]
 > `Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first.
 
-See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
-
 ## Performance
 
 Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code. On other architectures it falls back to an interpreter, so detection still works but is much slower.
@@ -93,3 +89,5 @@ Copyright © 2026 Jason Lyu
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
 The embedded Wasm module includes third-party code under its own licenses. See [YuNet](lib/LICENSE.yunet) and [Highway](lib/LICENSE.highway).
+
+The example photos are from NASA. See [testdata/README.md](testdata/README.md) for credits.
