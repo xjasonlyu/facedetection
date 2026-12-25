@@ -105,7 +105,7 @@ pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 The WIDER FACE validation set contains 3226 images. YuNet was trained on a separate split of the same dataset, which may give it an advantage over pigo.
 
-**Matching** is based on the intersection over union (IoU) of the predicted and labeled boxes, with a threshold of 0.5. Because pigo returns square boxes, which fit the labels less well, results at a threshold of 0.3 are also included.
+**Matching** is based on the intersection over union (IoU) of the predicted and labeled boxes, with a threshold of 0.5. The benchmark also reports average precision at IoU 0.3 to account for pigo's square bounding boxes.
 
 **Height ranges** are evaluated separately. The benchmark ignores labels that are empty, marked as invalid, or less than 20 pixels tall.
 
