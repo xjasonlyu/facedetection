@@ -95,7 +95,7 @@ Each measurement runs in a separate process with one detector per thread. The ta
 
 Peak memory is the maximum resident set size (RSS) of the entire process. The baseline column shows the same measurement with no detector.
 
-The time pigo takes also depends on its parameters, such as the smallest face to look for, which is 20 pixels here.
+pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 ### Accuracy
 
