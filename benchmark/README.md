@@ -18,7 +18,7 @@ Run these commands from the `benchmark` directory on macOS or Linux. You need `m
 make run
 ```
 
-Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`.
+Use `ARGS` to set the `-time`, `-rounds`, or `-threads` flags, for example `make run ARGS="-rounds 10 -time 2s"`.
 
 ### Accuracy
 
@@ -49,7 +49,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Peak memory
 
-| Image | Threads | YuNet | facedetection | pigo | baseline |
+| Image | Threads | YuNet | facedetection | pigo | Baseline |
 |---|---:|---:|---:|---:|---:|
 | 320x240 | 1 | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
 | 640x480 | 1 | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
@@ -89,24 +89,24 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed and memory usage
 
-Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include converting the pixels to the format that each library needs.
+Each library processes three photos from [testdata](../testdata), which show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include converting the pixels to the format that each library needs.
 
 Each measurement runs in a separate process with one detector per thread. The tables show the median of five runs. Multithreaded results show the total FPS across all threads.
 
-Peak memory is the maximum resident set size (RSS) of the entire process. The baseline column shows the same measurement with no detector.
+Peak memory is the maximum resident set size (RSS) of the entire process. The Baseline column shows the same measurement with no detector.
 
 pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 ### Accuracy
 
-The validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
+The WIDER FACE validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set, so it has not seen these photos, but it may still have an advantage over pigo.
 
-A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall are ignored.
+A detection matches a labeled face if the intersection over union (IoU) of their boxes meets the threshold of 0.5. Because pigo returns square boxes, which fit the labels less well, results at a threshold of 0.3 are also included. Labels that are empty, marked as invalid, or less than 20 pixels tall are ignored.
 
-Average precision (AP) is the area under the interpolated precision–recall curve. It allows detectors with different confidence score scales to be compared.
+Average precision (AP) is the area under the interpolated precision–recall curve. This allows detectors to be compared even if their confidence scores use different scales.
 
 Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Unmatched detections are grouped by the height of the predicted box. They count as false positives unless their IoU with an ignored or out-of-range label meets the threshold.
 
 Each row of the recall table reports the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
-The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.
+These results are not directly comparable to published WIDER FACE results, which use the Easy, Medium, and Hard subsets. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.

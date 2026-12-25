@@ -29,7 +29,7 @@ var libraries = []library{
 }
 
 // baseline shows how much memory the benchmark itself uses.
-const baseline = "baseline"
+const baseline = "Baseline"
 
 type noDetector struct{}
 
