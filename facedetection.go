@@ -86,10 +86,18 @@ func checkImage(img image.Image) error {
 // writeBGR writes the pixels of img to dst as tightly packed BGR.
 func writeBGR(dst []byte, img image.Image) {
 	b := img.Bounds()
+	writeRow := func(row []byte) {
+		for i := 0; i < len(row); i += 4 {
+			p := row[i : i+4 : i+4]
+			dst[0], dst[1], dst[2] = p[2], p[1], p[0]
+			dst = dst[3:]
+		}
+	}
+
 	if rgba, ok := img.(*image.RGBA); ok {
 		for y := b.Min.Y; y < b.Max.Y; y++ {
 			i := rgba.PixOffset(b.Min.X, y)
-			dst = writeBGRRow(dst, rgba.Pix[i:i+b.Dx()*4])
+			writeRow(rgba.Pix[i : i+b.Dx()*4])
 		}
 		return
 	}
@@ -98,17 +106,6 @@ func writeBGR(dst []byte, img image.Image) {
 	row := image.NewRGBA(image.Rect(0, 0, b.Dx(), 1))
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		draw.Draw(row, row.Rect, img, image.Pt(b.Min.X, y), draw.Src)
-		dst = writeBGRRow(dst, row.Pix)
+		writeRow(row.Pix)
 	}
-}
-
-// writeBGRRow writes the RGBA pixels in row to dst as BGR and returns the rest
-// of dst.
-func writeBGRRow(dst, row []byte) []byte {
-	for i := 0; i < len(row); i += 4 {
-		p := row[i : i+4 : i+4]
-		dst[0], dst[1], dst[2] = p[2], p[1], p[0]
-		dst = dst[3:]
-	}
-	return dst
 }
