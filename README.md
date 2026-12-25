@@ -78,10 +78,10 @@ Speed and memory usage are measured using a 640×480 [group photo](testdata/astr
 
 On other devices, detecting faces in the same 640×480 photo with one thread takes:
 
-| Device | YuNet (C++) | facedetection |
-|---|---:|---:|
-| AMD Ryzen 9 9950X | 12.06 ms / 83 FPS | 18.18 ms / 55 FPS |
-| Raspberry Pi 5 | 49.96 ms / 20 FPS | 67.25 ms / 15 FPS |
+| Device | YuNet (C++) | facedetection | pigo (pure Go) |
+|---|---:|---:|---:|
+| AMD Ryzen 9 9950X | 12.06 ms / 83 FPS | 18.18 ms / 55 FPS | 60.66 ms / 16 FPS |
+| Raspberry Pi 5 | 49.96 ms / 20 FPS | 67.25 ms / 15 FPS | 163.10 ms / 6 FPS |
 
 ## Contributing
 
