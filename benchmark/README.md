@@ -12,7 +12,7 @@ Both YuNet builds use the same upstream commit. The native build uses the unmodi
 
 Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
 
-To measure speed and memory usage, run:
+### Speed and memory usage
 
 ```bash
 make run
@@ -20,15 +20,17 @@ make run
 
 Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`.
 
-To measure accuracy (requires `curl`), run:
+### Accuracy
 
 ```bash
 make accuracy
 ```
 
-The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+The first run uses `curl` to download the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set, which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
 
-To check that facedetection finds the same faces as YuNet, run `make test`.
+### Tests
+
+Run `make test` to check that facedetection and native YuNet find the same faces in the three sample images.
 
 ## Results
 
