@@ -92,4 +92,4 @@ A face counts as found if its box overlaps a label with an intersection over uni
 
 Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it; in the recall table, every row uses the same budget of 1 false positive per 10 images across all 3226 photos, so the "All" row can have lower recall than the individual ranges because its false positives add up.
 
-The results are not comparable with those published for WIDER FACE, which use other groups of faces. YuNet also leaves out faces with a score below 0.2, which lowers its average precision slightly.
+The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both builds of YuNet also discard detections with scores below 0.2, which slightly lowers their average precision.
