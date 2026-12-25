@@ -34,7 +34,7 @@ The first run uses `curl` to download the [WIDER FACE](http://shuoyang1213.me/WI
 make test
 ```
 
-This checks that facedetection and native YuNet find the same faces in the three sample images.
+This checks that facedetection and native YuNet find the same faces in the three sample photos.
 
 ## Results
 
@@ -93,7 +93,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed and memory usage
 
-Each library processes three photos from [testdata](../testdata), which show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include converting the pixels to the format that each library needs.
+The three [sample photos](../testdata) show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include pixel format conversion.
 
 Each measurement runs in a separate process with one detector per thread. The tables show the median of five runs. Multithreaded results show the total FPS across all threads.
 
