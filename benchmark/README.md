@@ -30,7 +30,11 @@ The first run uses `curl` to download the [WIDER FACE](http://shuoyang1213.me/WI
 
 ### Tests
 
-Run `make test` to check that facedetection and native YuNet find the same faces in the three sample images.
+```bash
+make test
+```
+
+This checks that facedetection and native YuNet find the same faces in the three sample images.
 
 ## Results
 
