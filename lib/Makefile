@@ -18,7 +18,7 @@ FDT_SOURCES = \
 	$(sort $(wildcard $(FDT)/highway/src/*.cpp))
 
 SOURCES = \
-	wasm_stubs.cpp \
+	runtime_stubs.cpp \
 	wazero_kernels.cpp \
 	$(filter-out %/hw_image.cpp %/hw_kernels_hw.cpp,$(FDT_SOURCES))
 
