@@ -1,6 +1,6 @@
 # benchmark
 
-This compares the speed, memory, and accuracy of facedetection with two other libraries:
+This compares the speed, memory usage, and accuracy of facedetection with two other libraries:
 
 - [YuNet](https://github.com/ShiqiYu/YuNet) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs, though the Wasm module replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp).
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
@@ -9,17 +9,23 @@ This compares the speed, memory, and accuracy of facedetection with two other li
 
 Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
 
+To measure speed and memory usage, run:
+
 ```bash
 make run
 ```
 
-Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`. `make test` checks that the libraries find the same faces.
+Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`.
+
+To measure accuracy, run the following command, which requires `curl`:
 
 ```bash
 make accuracy
 ```
 
-This measures accuracy instead and requires `curl`. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+
+To check that facedetection finds the same faces as YuNet, run `make test`.
 
 ## Results
 
@@ -27,25 +33,25 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed
 
-| Image | YuNet | facedetection | pigo |
-|---|---:|---:|---:|
-| 320x240, 1 thread | 2.64 ms / 379 FPS | 3.26 ms / 307 FPS | 9.01 ms / 111 FPS |
-| 640x480, 1 thread | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
-| 1920x1080, 1 thread | 67.44 ms / 15 FPS | 82.61 ms / 12 FPS | 388.94 ms / 3 FPS |
-| 320x240, 10 threads | 2285 FPS | 1681 FPS | 700 FPS |
-| 640x480, 10 threads | 564 FPS | 439 FPS | 142 FPS |
-| 1920x1080, 10 threads | 82 FPS | 63 FPS | 17 FPS |
+| Image | Threads | YuNet | facedetection | pigo |
+|---|---:|---:|---:|---:|
+| 320x240 | 1 | 2.64 ms / 379 FPS | 3.26 ms / 307 FPS | 9.01 ms / 111 FPS |
+| 640x480 | 1 | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
+| 1920x1080 | 1 | 67.44 ms / 15 FPS | 82.61 ms / 12 FPS | 388.94 ms / 3 FPS |
+| 320x240 | 10 | 2285 FPS | 1681 FPS | 700 FPS |
+| 640x480 | 10 | 564 FPS | 439 FPS | 142 FPS |
+| 1920x1080 | 10 | 82 FPS | 63 FPS | 17 FPS |
 
 ### Peak memory
 
-| Image | YuNet | facedetection | pigo | baseline |
-|---|---:|---:|---:|---:|
-| 320x240, 1 thread | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
-| 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
-| 1920x1080, 1 thread | 245 MiB | 254 MiB | 35 MiB | 19 MiB |
-| 320x240, 10 threads | 100 MiB | 122 MiB | 22 MiB | 8 MiB |
-| 640x480, 10 threads | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
-| 1920x1080, 10 threads | 2259 MiB | 2333 MiB | 95 MiB | 19 MiB |
+| Image | Threads | YuNet | facedetection | pigo | baseline |
+|---|---:|---:|---:|---:|---:|
+| 320x240 | 1 | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
+| 640x480 | 1 | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
+| 1920x1080 | 1 | 245 MiB | 254 MiB | 35 MiB | 19 MiB |
+| 320x240 | 10 | 100 MiB | 122 MiB | 22 MiB | 8 MiB |
+| 640x480 | 10 | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
+| 1920x1080 | 10 | 2259 MiB | 2333 MiB | 95 MiB | 19 MiB |
 
 ### Average precision at IoU 0.5
 
@@ -76,11 +82,11 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ## How it works
 
-### Speed and memory
+### Speed and memory usage
 
 Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8, and 31 people. They are decoded in advance. The time includes converting the pixels to the format that the library needs.
 
-Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. The memory is the peak of the whole process, and the baseline is the same process without a detector.
+Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. Memory usage is the peak of the whole process, and the baseline is the same process without a detector.
 
 The time pigo takes also depends on its parameters, such as the smallest face to look for, which is 20 pixels here.
 
@@ -90,6 +96,8 @@ The validation set has 3226 photos with labeled faces. The YuNet model was train
 
 A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
 
-Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it; in the recall table, every row uses the same budget of 1 false positive per 10 images across all 3226 photos, so the "All" row can have lower recall than the individual ranges because its false positives add up.
+Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it.
+
+In the recall table, every row allows the same number of false positives, which is 1 per 10 images across all 3226 photos. The "All" row counts the false positives of every range, so its recall can be lower than that of the individual ranges.
 
 The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both builds of YuNet also discard detections with scores below 0.2, which slightly lowers their average precision.
