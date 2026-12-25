@@ -41,7 +41,7 @@ const resultSize = 0x9000 // from facedetect_hw.h
 type detectFunc func(result, bgr *byte, width, height, step int32) *int32
 
 var loadNative = sync.OnceValues(func() (f detectFunc, err error) {
-	lib, err := purego.Dlopen("../lib/build/libyunet.so", purego.RTLD_NOW)
+	lib, err := purego.Dlopen("../lib/build/yunet.so", purego.RTLD_NOW)
 	if err != nil {
 		return nil, err
 	}

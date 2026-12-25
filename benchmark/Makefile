@@ -1,5 +1,5 @@
 override BUILD = ../lib/build
-NATIVE = $(BUILD)/libyunet.so
+NATIVE = $(BUILD)/yunet.so
 
 # -mod=mod keeps go.mod in step with the parent module.
 run: $(NATIVE)
