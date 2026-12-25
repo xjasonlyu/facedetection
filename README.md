@@ -8,7 +8,7 @@
 
 A Go library for detecting faces and facial landmarks in images, without cgo or external files.
 
-It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/). It is as accurate as the original C++ library and takes only about 20% longer in our [benchmark](#performance).
+It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
 
 | Single face | Group photo |
 | :---: | :---: |
@@ -64,7 +64,7 @@ for _, img := range images {
 }
 ```
 
-`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. A 12-megapixel photo can take over a gigabyte of memory. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
