@@ -1,25 +1,40 @@
-# benchmark
+# Benchmarks
 
-This compares the speed, memory, and accuracy of facedetection with two other libraries:
+These benchmarks measure speed, peak memory usage, and detection accuracy for three implementations:
 
-- [YuNet](https://github.com/ShiqiYu/YuNet) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs, though the Wasm module replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp).
-- [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
+- [YuNet](https://github.com/ShiqiYu/YuNet) runs as a native C++ shared library loaded with [purego](https://github.com/ebitengine/purego).
+- [facedetection](../README.md) runs YuNet as WebAssembly with [wazero](https://wazero.io/).
+- [pigo](https://github.com/esimov/pigo) is a pure Go face detector configured as shown in its README.
+
+Both YuNet builds use the same upstream commit. The native build uses the unmodified sources. The Wasm build includes [kernels tuned for wazero](../lib/wazero_kernels.cpp), so the timing difference is only a rough estimate of WebAssembly overhead.
 
 ## Run
 
 Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
 
+### Speed and memory usage
+
 ```bash
 make run
 ```
 
-Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`. `make test` checks that the libraries find the same faces.
+Use `ARGS` to set the `-time`, `-rounds`, or `-threads` flags, for example `make run ARGS="-rounds 10 -time 2s"`.
+
+### Accuracy
 
 ```bash
 make accuracy
 ```
 
-This measures accuracy instead and requires `curl`. The first run downloads the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+The first run uses `curl` to download the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set, which is about 366 MB. It is not part of this repository because of its license, CC BY-NC-ND 4.0.
+
+### Tests
+
+```bash
+make test
+```
+
+This checks that facedetection and native YuNet find the same faces in the three sample photos.
 
 ## Results
 
@@ -27,25 +42,25 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed
 
-| Image | YuNet | facedetection | pigo |
-|---|---:|---:|---:|
-| 320x240, 1 thread | 2.64 ms / 379 FPS | 3.26 ms / 307 FPS | 9.01 ms / 111 FPS |
-| 640x480, 1 thread | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
-| 1920x1080, 1 thread | 67.44 ms / 15 FPS | 82.61 ms / 12 FPS | 388.94 ms / 3 FPS |
-| 320x240, 10 threads | 2285 FPS | 1681 FPS | 700 FPS |
-| 640x480, 10 threads | 564 FPS | 439 FPS | 142 FPS |
-| 1920x1080, 10 threads | 82 FPS | 63 FPS | 17 FPS |
+| Image | Threads | YuNet | facedetection | pigo |
+|---|---:|---:|---:|---:|
+| 320x240 | 1 | 2.64 ms / 379 FPS | 3.26 ms / 307 FPS | 9.01 ms / 111 FPS |
+| 640x480 | 1 | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
+| 1920x1080 | 1 | 67.44 ms / 15 FPS | 82.61 ms / 12 FPS | 388.94 ms / 3 FPS |
+| 320x240 | 10 | 2285 FPS | 1681 FPS | 700 FPS |
+| 640x480 | 10 | 564 FPS | 439 FPS | 142 FPS |
+| 1920x1080 | 10 | 82 FPS | 63 FPS | 17 FPS |
 
 ### Peak memory
 
-| Image | YuNet | facedetection | pigo | baseline |
-|---|---:|---:|---:|---:|
-| 320x240, 1 thread | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
-| 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
-| 1920x1080, 1 thread | 245 MiB | 254 MiB | 35 MiB | 19 MiB |
-| 320x240, 10 threads | 100 MiB | 122 MiB | 22 MiB | 8 MiB |
-| 640x480, 10 threads | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
-| 1920x1080, 10 threads | 2259 MiB | 2333 MiB | 95 MiB | 19 MiB |
+| Image | Threads | YuNet | facedetection | pigo | Baseline |
+|---|---:|---:|---:|---:|---:|
+| 320x240 | 1 | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
+| 640x480 | 1 | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
+| 1920x1080 | 1 | 245 MiB | 254 MiB | 35 MiB | 19 MiB |
+| 320x240 | 10 | 100 MiB | 122 MiB | 22 MiB | 8 MiB |
+| 640x480 | 10 | 344 MiB | 372 MiB | 28 MiB | 9 MiB |
+| 1920x1080 | 10 | 2259 MiB | 2333 MiB | 95 MiB | 19 MiB |
 
 ### Average precision at IoU 0.5
 
@@ -76,20 +91,29 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ## How it works
 
-### Speed and memory
+### Speed and memory usage
 
-Each library detects the faces in the three photos in [testdata](../testdata), which show 1, 8, and 31 people. They are decoded in advance. The time includes converting the pixels to the format that the library needs.
+The three [sample photos](../testdata) show 1, 8, and 31 people. The benchmark decodes each photo and warms up each detector before timing begins. Timings include pixel format conversion.
 
-Every measurement runs in its own process, with one detector per thread, and the tables show the median of five. The memory is the peak of the whole process, and the baseline is the same process without a detector.
+Each measurement runs in a separate process with one detector per thread. The tables show the median of five runs. Multithreaded results show the total FPS across all threads.
 
-The time pigo takes also depends on its parameters, such as the smallest face to look for, which is 20 pixels here.
+Peak memory is the maximum resident set size (RSS) of the entire process. The Baseline column shows the same measurement with no detector.
+
+pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 ### Accuracy
 
-The validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
+The WIDER FACE validation set contains 3226 images. YuNet was trained on a separate split of the same dataset, which may give it an advantage over pigo.
 
-A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
+**Matching** is based on the intersection over union (IoU) of the predicted and labeled boxes, with a threshold of 0.5. The benchmark also reports average precision at IoU 0.3 to account for pigo's square bounding boxes.
 
-Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it; in the recall table, every row uses the same budget of 1 false positive per 10 images across all 3226 photos, so the "All" row can have lower recall than the individual ranges because its false positives add up.
+**Height ranges** are evaluated separately. The benchmark ignores labels that are empty, marked as invalid, or less than 20 pixels tall.
 
-The results are not comparable with those published for WIDER FACE, which use other groups of faces. Both builds of YuNet also discard detections with scores below 0.2, which slightly lowers their average precision.
+- For a match, the height of the labeled face determines the range, even if the predicted box falls outside it.
+- For an unmatched detection, the height of the predicted box determines the range. The detection counts as a false positive unless its IoU with an ignored or out-of-range label meets the threshold.
+
+**Average precision (AP)** is the area under the interpolated precision–recall curve. It lets you compare detectors even when they use different confidence scales.
+
+**Recall** is the share of labeled faces that are found. The recall table shows the highest recall each detector can achieve with at most 322 false positives across the 3226 images, or about 1 per 10. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
+
+The official WIDER FACE evaluation groups faces into Easy, Medium, and Hard subsets, so the results are not directly comparable. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.

@@ -238,8 +238,8 @@ func printTables(results map[benchCase][]result) {
 // printTable leaves out libraries whose cells are empty.
 func printTable(cell func(benchCase) string) {
 	var header, rule strings.Builder
-	header.WriteString("\n| Image |")
-	rule.WriteString("|---|")
+	header.WriteString("\n| Image | Threads |")
+	rule.WriteString("|---|---:|")
 	var names []string
 	for _, lib := range libraries {
 		if cell(benchCase{lib.name, images[0].file, 1}) != "" {
@@ -252,11 +252,7 @@ func printTable(cell func(benchCase) string) {
 	fmt.Println(rule.String())
 	for _, n := range threadCounts() {
 		for _, img := range images {
-			if n == 1 {
-				fmt.Printf("| %s, 1 thread |", img.size)
-			} else {
-				fmt.Printf("| %s, %d threads |", img.size, n)
-			}
+			fmt.Printf("| %s | %d |", img.size, n)
 			for _, name := range names {
 				fmt.Printf(" %s |", cell(benchCase{name, img.file, n}))
 			}
