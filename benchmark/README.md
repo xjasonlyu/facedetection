@@ -17,7 +17,7 @@ make run
 
 Use `ARGS` to pass flags (`-time`, `-rounds`, `-threads`), such as `make run ARGS="-rounds 10 -time 2s"`.
 
-To measure accuracy, run the following command, which requires `curl`:
+To measure accuracy (requires `curl`), run:
 
 ```bash
 make accuracy
