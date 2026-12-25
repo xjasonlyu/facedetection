@@ -105,12 +105,15 @@ pigo's speed depends in part on the minimum face size, set to 20 pixels here.
 
 The WIDER FACE validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set, so it has not seen these photos, but it may still have an advantage over pigo.
 
-A detection matches a labeled face if the intersection over union (IoU) of their boxes meets the threshold of 0.5. Because pigo returns square boxes, which fit the labels less well, results at a threshold of 0.3 are also included. Labels that are empty, marked as invalid, or less than 20 pixels tall are ignored.
+**Matching** is based on the intersection over union (IoU) of the predicted and labeled boxes, with a threshold of 0.5. Because pigo returns square boxes, which fit the labels less well, results at a threshold of 0.3 are also included.
 
-Average precision (AP) is the area under the interpolated precision–recall curve. This allows detectors to be compared even if their confidence scores use different scales.
+**Height ranges** are evaluated separately. The benchmark ignores labels that are empty, marked as invalid, or less than 20 pixels tall.
 
-Each height range is evaluated separately. Matches are grouped by the height of the labeled face, even when the predicted box falls outside that range. Unmatched detections are grouped by the height of the predicted box. They count as false positives unless their IoU with an ignored or out-of-range label meets the threshold.
+- For a match, the height of the labeled face determines the range, even if the predicted box falls outside it.
+- For an unmatched detection, the height of the predicted box determines the range. The detection counts as a false positive unless its IoU with an ignored or out-of-range label meets the threshold.
 
-Each row of the recall table reports the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
+**Average precision (AP)** is the area under the interpolated precision–recall curve. This allows detectors to be compared even if their confidence scores use different scales.
+
+**Recall** is the share of labeled faces that are found. The recall table shows the highest recall each detector can achieve with at most 322 false positives across the 3226 photos, or about 1 per 10 images. In the "All" row, all face sizes share that limit. This can make overall recall lower than recall in any individual range.
 
 These results are not directly comparable to published WIDER FACE results, which use the Easy, Medium, and Hard subsets. Both YuNet builds discard detections with scores below 0.2, which can reduce recall and average precision.
