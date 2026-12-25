@@ -8,7 +8,7 @@
 
 A Go library for detecting faces and facial landmarks in images, without cgo or external files.
 
-It embeds [libfacedetection](https://github.com/ShiqiYu/libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
+It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
 
 | Single face | Group photo |
 | :---: | :---: |
@@ -64,7 +64,7 @@ Detection is fast on amd64 and arm64, where wazero compiles Wasm to native code.
 
 This is how it compares with the original C++ library and [pigo](https://github.com/esimov/pigo), a face detector written in pure Go.
 
-| | libfacedetection | facedetection | pigo |
+| | YuNet | facedetection | pigo |
 |---|---:|---:|---:|
 | 1 thread | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
 | 10 threads | 564 FPS | 439 FPS | 142 FPS |
@@ -75,7 +75,7 @@ Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average 
 
 ## Building the Wasm module
 
-`lib/libfacedetection.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of libfacedetection and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
+`lib/libfacedetection.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
@@ -83,4 +83,4 @@ Copyright © 2026 Jason Lyu
 
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
-The embedded Wasm module includes third-party code under its own licenses. See [libfacedetection](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway).
+The embedded Wasm module includes third-party code under its own licenses. See [YuNet](lib/LICENSE.libfacedetection) and [Highway](lib/LICENSE.highway).

@@ -22,7 +22,7 @@ type library struct {
 }
 
 var libraries = []library{
-	{"libfacedetection", newNativeDetector},
+	{"YuNet", newNativeDetector},
 	{"facedetection", newWasmDetector},
 	{"pigo", func() (detector, error) { return pigoDetector{pigo.UnpackCascade()}, nil }},
 	{baseline, func() (detector, error) { return noDetector{}, nil }},

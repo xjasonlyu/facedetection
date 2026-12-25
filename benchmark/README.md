@@ -2,12 +2,12 @@
 
 This compares the speed, memory, and accuracy of facedetection with two other libraries:
 
-- [libfacedetection](https://github.com/ShiqiYu/libfacedetection) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs, though the Wasm module replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp).
+- [YuNet](https://github.com/ShiqiYu/YuNet) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs, though the Wasm module replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp).
 - [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
 
 ## Run
 
-Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of libfacedetection and Highway and builds the native shared library.
+Run these commands from the `benchmark` directory on macOS or Linux. You need `make`, Go, Git 2.49 or later, and a C++ compiler. The first run clones the sources of YuNet and Highway and builds the native shared library.
 
 ```bash
 make run
@@ -27,7 +27,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Speed
 
-| Image | libfacedetection | facedetection | pigo |
+| Image | YuNet | facedetection | pigo |
 |---|---:|---:|---:|
 | 320x240, 1 thread | 2.64 ms / 379 FPS | 3.26 ms / 307 FPS | 9.01 ms / 111 FPS |
 | 640x480, 1 thread | 9.90 ms / 101 FPS | 12.13 ms / 82 FPS | 46.11 ms / 22 FPS |
@@ -38,7 +38,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Peak memory
 
-| Image | libfacedetection | facedetection | pigo | baseline |
+| Image | YuNet | facedetection | pigo | baseline |
 |---|---:|---:|---:|---:|
 | 320x240, 1 thread | 17 MiB | 24 MiB | 13 MiB | 7 MiB |
 | 640x480, 1 thread | 43 MiB | 50 MiB | 14 MiB | 8 MiB |
@@ -49,7 +49,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Average precision at IoU 0.5
 
-| Face height | Faces | libfacedetection | facedetection | pigo |
+| Face height | Faces | YuNet | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 79.7% | 79.7% | 31.8% |
 | 50–99 px | 4595 | 89.8% | 89.8% | 43.6% |
@@ -58,7 +58,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Average precision at IoU 0.3
 
-| Face height | Faces | libfacedetection | facedetection | pigo |
+| Face height | Faces | YuNet | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 86.8% | 86.8% | 36.1% |
 | 50–99 px | 4595 | 93.7% | 93.7% | 47.6% |
@@ -67,7 +67,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 ### Recall at 1 false positive per 10 images (IoU 0.5)
 
-| Face height | Faces | libfacedetection | facedetection | pigo |
+| Face height | Faces | YuNet | facedetection | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 63.6% | 63.6% | 26.0% |
 | 50–99 px | 4595 | 86.0% | 86.0% | 40.2% |
@@ -86,10 +86,10 @@ The time pigo takes also depends on its parameters, such as the smallest face to
 
 ### Accuracy
 
-The validation set has 3226 photos with labeled faces. The model of libfacedetection was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
+The validation set has 3226 photos with labeled faces. The YuNet model was trained on the separate training set of WIDER FACE. It has not seen these photos, but it may still have an advantage over pigo.
 
 A face counts as found if its box overlaps a label with an intersection over union (IoU) of at least 0.5. pigo returns square boxes, which fit the labels less well, so the results at 0.3 are included too. Labels that are empty, marked as invalid, or less than 20 pixels tall don't count.
 
 Average precision combines how many faces are found and how many detections are wrong, over all score thresholds. This makes it possible to compare libraries whose scores have different scales. Each height range is evaluated on its own, ignoring detections outside it; in the recall table, every row uses the same budget of 1 false positive per 10 images across all 3226 photos, so the "All" row can have lower recall than the individual ranges because its false positives add up.
 
-The results are not comparable with those published for WIDER FACE, which use other groups of faces. libfacedetection also leaves out faces with a score below 0.2, which lowers its average precision slightly.
+The results are not comparable with those published for WIDER FACE, which use other groups of faces. YuNet also leaves out faces with a score below 0.2, which lowers its average precision slightly.

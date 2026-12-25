@@ -35,11 +35,11 @@ func detect(t *testing.T, name string) map[string][]facedetection.Face {
 	return found
 }
 
-// Both builds of libfacedetection must agree for a fair comparison.
+// Both builds of YuNet must agree for a fair comparison.
 func TestSameFaces(t *testing.T) {
 	for _, img := range images {
 		found := detect(t, img.file)
-		got, want := found["facedetection"], found["libfacedetection"]
+		got, want := found["facedetection"], found["YuNet"]
 		if len(got) != len(want) {
 			t.Errorf("%s: got %+v, want %+v", img.file, got, want)
 			continue
@@ -59,7 +59,7 @@ func near(r, s image.Rectangle) bool {
 
 func TestFindsFaces(t *testing.T) {
 	found := detect(t, "astronaut_class_2013.jpg")
-	for _, name := range []string{"libfacedetection", "facedetection", "pigo"} {
+	for _, name := range []string{"YuNet", "facedetection", "pigo"} {
 		if n := len(found[name]); n < 8 {
 			t.Errorf("%s: got %d faces, want at least 8", name, n)
 		}

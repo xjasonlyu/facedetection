@@ -1,4 +1,4 @@
-FDT_REPO = https://github.com/ShiqiYu/libfacedetection
+FDT_REPO = https://github.com/ShiqiYu/YuNet
 FDT_COMMIT = acf7b254121927e7dced30e233a2e03119f28ea2
 
 HWY_REPO = https://github.com/google/highway
