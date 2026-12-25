@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/github/license/xjasonlyu/facedetection)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/xjasonlyu/facedetection)](https://github.com/xjasonlyu/facedetection/releases/latest)
 
-Detect faces in Go without cgo or external model files. Each detection includes a bounding box, a confidence score, and five facial landmarks.
+Detect faces and facial landmarks in Go without cgo, shared libraries, or external model files.
 
 The library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) and runs it with [wazero](https://wazero.io/).
 
@@ -40,7 +40,7 @@ for _, face := range faces {
 // 0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
 ```
 
-The five [landmarks](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) are the eyes, the tip of the nose, and the corners of the mouth. For each pair, the subject's right side comes first.
+Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) has a confidence score, a bounding box, and five landmarks: the eyes, the tip of the nose, and the corners of the mouth. For each pair, the subject's right side comes first.
 
 To process multiple images, use a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detector), which reuses memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
