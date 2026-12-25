@@ -4,6 +4,7 @@
 [![Go Version](https://img.shields.io/github/go-mod/go-version/xjasonlyu/facedetection)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/xjasonlyu/facedetection.svg)](https://pkg.go.dev/github.com/xjasonlyu/facedetection)
 [![License](https://img.shields.io/github/license/xjasonlyu/facedetection)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/xjasonlyu/facedetection)](https://github.com/xjasonlyu/facedetection/releases/latest)
 
 A Go library for detecting faces and facial landmarks in images, without cgo, shared libraries, or external model files.
 
