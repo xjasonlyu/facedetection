@@ -1,9 +1,12 @@
-# benchmark
+# Benchmarks
 
-This compares the speed, memory usage, and accuracy of facedetection with two other libraries:
+These benchmarks measure speed, peak memory usage, and detection accuracy for three implementations:
 
-- [YuNet](https://github.com/ShiqiYu/YuNet) is the original C++ library, built from the unmodified source of the same commit as the Wasm module and loaded with [purego](https://github.com/ebitengine/purego). Comparing the two shows roughly what running it as Wasm costs, though the Wasm module replaces some kernels with [versions tuned for wazero](../lib/wazero_kernels.cpp).
-- [pigo](https://github.com/esimov/pigo) is a face detector written in pure Go. It runs with the parameters from the example in its README.
+- [YuNet](https://github.com/ShiqiYu/YuNet) runs as a native C++ shared library loaded with [purego](https://github.com/ebitengine/purego).
+- [facedetection](../README.md) runs YuNet as WebAssembly with [wazero](https://wazero.io/).
+- [pigo](https://github.com/esimov/pigo) is a pure Go face detector configured as shown in its README.
+
+Both YuNet builds use the same upstream commit. The native build uses the unmodified sources. The Wasm build includes [kernels tuned for wazero](../lib/wazero_kernels.cpp), so the timing difference is only a rough estimate of WebAssembly overhead.
 
 ## Run
 
