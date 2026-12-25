@@ -8,11 +8,13 @@
 
 A Go library for detecting faces and facial landmarks in images, without cgo or external files.
 
-It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/).
+It embeds [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) compiled to WebAssembly and runs it with [wazero](https://wazero.io/). It is as accurate as the original C++ library and takes only about 20% longer in our [benchmark](#performance).
 
 | Single face | Group photo |
 | :---: | :---: |
 | <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
+
+The photos are from NASA. See [testdata/README.md](testdata/README.md) for credits.
 
 ## Install
 
@@ -38,6 +40,12 @@ for _, face := range faces {
 }
 ```
 
+For [astronaut.jpg](testdata/astronaut.jpg), this prints the following:
+
+```text
+0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
+```
+
 To process multiple images, create a `Detector` and reuse it, then close it when done. A `Detector` is not safe for concurrent use, so each goroutine needs its own.
 
 ```go
@@ -56,7 +64,7 @@ for _, img := range images {
 }
 ```
 
-`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
+`Detect` does not scale the input image, and its time and memory grow with the number of pixels, so it is best to scale down large images first. A 12-megapixel photo can take over a gigabyte of memory. See the [API reference](https://pkg.go.dev/github.com/xjasonlyu/facedetection) for details.
 
 ## Performance
 
@@ -73,9 +81,11 @@ This is how it compares with the original C++ library and [pigo](https://github.
 
 Speed and memory are measured on a 640x480 image on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the validation set of [WIDER FACE](http://shuoyang1213.me/WIDERFACE/), for faces at least 20 pixels tall. See [benchmark/README.md](benchmark/README.md) for more results and how to run it yourself.
 
-## Build Wasm
+## Contributing
 
-`lib/yunet.wasm` is compiled with Zig (`make -C lib`) from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). CI rebuilds the module and verifies that the committed binary matches its sources.
+Issues and pull requests are welcome. Run `go test ./...` to test your changes.
+
+`lib/yunet.wasm` is compiled from pinned upstream commits of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). To rebuild it, run `make -C lib` with Zig 0.17.1 and Git 2.49 or later. CI rebuilds the module and verifies that the committed binary matches its sources.
 
 ## License
 
