@@ -22,8 +22,8 @@ type library struct {
 }
 
 var libraries = []library{
-	{"YuNet", newNativeDetector},
 	{"facedetection", newWasmDetector},
+	{"YuNet", newNativeDetector},
 	{"pigo", func() (detector, error) { return pigoDetector{pigo.UnpackCascade()}, nil }},
 	{baseline, func() (detector, error) { return noDetector{}, nil }},
 }
