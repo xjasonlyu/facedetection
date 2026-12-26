@@ -13,6 +13,14 @@ import (
 	"github.com/xjasonlyu/facedetection"
 )
 
+var (
+	red   = color.RGBA{R: 255, A: 255}
+	green = color.RGBA{G: 255, A: 255}
+	blue  = color.RGBA{B: 255, A: 255}
+
+	landmarkColors = [5]color.RGBA{blue, blue, red, red, red}
+)
+
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) != 3 {
@@ -40,7 +48,6 @@ func main() {
 		draw.Draw(dst, image.Rect(x0, y0, x1, y1), image.NewUniform(c), image.Point{}, draw.Src)
 	}
 
-	green, red := color.RGBA{G: 255, A: 255}, color.RGBA{R: 255, A: 255}
 	w := 1 + b.Dx()/500 // line width
 	for _, face := range faces {
 		if face.Score > 0.5 { // skip likely false positives
@@ -49,8 +56,8 @@ func main() {
 			fill(r.Min.X, r.Max.Y-w, r.Max.X, r.Max.Y, green)
 			fill(r.Min.X, r.Min.Y, r.Min.X+w, r.Max.Y, green)
 			fill(r.Max.X-w, r.Min.Y, r.Max.X, r.Max.Y, green)
-			for _, p := range face.Landmarks {
-				fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, red)
+			for i, p := range face.Landmarks {
+				fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, landmarkColors[i])
 			}
 		}
 	}
