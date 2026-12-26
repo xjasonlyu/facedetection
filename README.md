@@ -65,7 +65,7 @@ for _, img := range images {
 
 ## Performance
 
-On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native code. On other systems, it uses a slower interpreter.
+On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native code. On other systems, it uses a slower interpreter. On `amd64` CPUs with AVX2 and FMA, the most expensive convolutions run in [Go assembly](internal/kernel) instead.
 
 | Metric | YuNet (C++) | facedetection | [pigo](https://github.com/esimov/pigo) (pure Go) |
 |---|---:|---:|---:|

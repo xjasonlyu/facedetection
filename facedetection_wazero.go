@@ -14,6 +14,7 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 
 	"github.com/xjasonlyu/facedetection/internal/allocator"
+	"github.com/xjasonlyu/facedetection/internal/kernel"
 )
 
 //go:embed lib/yunet.wasm
@@ -31,12 +32,49 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 	ctx := context.Background()
 	r := wazero.NewRuntimeWithConfig(ctx,
 		wazero.NewRuntimeConfig().WithDebugInfoEnabled(false))
+	i32 := api.ValueTypeI32
+	_, err := r.NewHostModuleBuilder("env").
+		NewFunctionBuilder().
+		WithGoModuleFunction(api.GoModuleFunc(pointwise),
+			[]api.ValueType{i32, i32, i32, i32, i32, i32, i32, i32, i32}, []api.ValueType{i32}).
+		Export("pointwise").
+		Instantiate(ctx)
+	if err != nil {
+		panic("facedetection: " + err.Error())
+	}
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
 		panic("facedetection: " + err.Error())
 	}
 	return r, m
 })
+
+// pointwise implements HostPointwise in lib/wazero_kernels.cpp.
+func pointwise(_ context.Context, mod api.Module, stack []uint64) {
+	size := kernel.PointwiseSize{
+		Pixels:      int(api.DecodeI32(stack[4])),
+		InStep:      int(api.DecodeI32(stack[5])),
+		Channels:    int(api.DecodeI32(stack[6])),
+		OutChannels: int(api.DecodeI32(stack[7])),
+	}
+	relu := stack[8] != 0
+
+	// The kernel checks the sizes, so give it all the memory after each pointer.
+	mem := mod.Memory()
+	var bufs [4][]byte
+	for i := range bufs {
+		ptr := api.DecodeU32(stack[i])
+		var ok bool
+		if bufs[i], ok = mem.Read(ptr, mem.Size()-ptr); !ok {
+			stack[0] = 0
+			return
+		}
+	}
+	stack[0] = 0
+	if kernel.Pointwise(bufs[0], bufs[1], bufs[2], bufs[3], size, relu) {
+		stack[0] = 1
+	}
+}
 
 // A Detector detects faces in images and reuses its memory between calls.
 // Call [New] to create one.
