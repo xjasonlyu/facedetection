@@ -1,11 +1,11 @@
-module github.com/xjasonlyu/facedetection/benchmark
+module github.com/xjasonlyu/yunet/benchmark
 
 go 1.27
 
 require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/esimov/pigo v1.6.0
-	github.com/xjasonlyu/facedetection v0.0.0
+	github.com/xjasonlyu/yunet v0.0.0
 )
 
 require (
@@ -13,4 +13,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-replace github.com/xjasonlyu/facedetection => ../
+replace github.com/xjasonlyu/yunet => ../

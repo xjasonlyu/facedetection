@@ -1,4 +1,4 @@
-package facedetection_test
+package yunet_test
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 )
 
 func ExampleDetect() {
@@ -21,7 +21,7 @@ func ExampleDetect() {
 		log.Fatal(err)
 	}
 
-	faces, err := facedetection.Detect(img)
+	faces, err := yunet.Detect(img)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func ExampleDetect() {
 }
 
 func ExampleDetector() {
-	d, err := facedetection.New()
+	d, err := yunet.New()
 	if err != nil {
 		log.Fatal(err)
 	}

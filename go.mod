@@ -1,4 +1,4 @@
-module github.com/xjasonlyu/facedetection
+module github.com/xjasonlyu/yunet
 
 go 1.25.0
 

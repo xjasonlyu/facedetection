@@ -1,14 +1,14 @@
-# facedetection
+# YuNet for Go
 
-[![CI](https://github.com/xjasonlyu/facedetection/actions/workflows/ci.yml/badge.svg)](https://github.com/xjasonlyu/facedetection/actions/workflows/ci.yml)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/xjasonlyu/facedetection)](go.mod)
-[![Go Reference](https://pkg.go.dev/badge/github.com/xjasonlyu/facedetection.svg)](https://pkg.go.dev/github.com/xjasonlyu/facedetection)
-[![License](https://img.shields.io/github/license/xjasonlyu/facedetection)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/xjasonlyu/facedetection)](https://github.com/xjasonlyu/facedetection/releases/latest)
+[![CI](https://github.com/xjasonlyu/yunet/actions/workflows/ci.yml/badge.svg)](https://github.com/xjasonlyu/yunet/actions/workflows/ci.yml)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/xjasonlyu/yunet)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/xjasonlyu/yunet.svg)](https://pkg.go.dev/github.com/xjasonlyu/yunet)
+[![License](https://img.shields.io/github/license/xjasonlyu/yunet)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/xjasonlyu/yunet)](https://github.com/xjasonlyu/yunet/releases/latest)
 
 Detect faces and facial landmarks in Go without cgo, shared libraries, or external model files.
 
-The library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) and runs it with [wazero](https://wazero.io/).
+This library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) and runs it with [wazero](https://wazero.io/).
 
 | Single face | Group photo |
 | :---: | :---: |
@@ -25,15 +25,15 @@ go run ./examples/annotate testdata/astronaut.jpg output.jpg
 Requires Go 1.25 or later.
 
 ```bash
-go get github.com/xjasonlyu/facedetection
+go get github.com/xjasonlyu/yunet
 ```
 
 ## Usage
 
-[`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence.
+[`Detect`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Detect) takes an `image.Image` and returns faces in descending order of confidence.
 
 ```go
-faces, err := facedetection.Detect(img) // testdata/astronaut.jpg
+faces, err := yunet.Detect(img) // testdata/astronaut.jpg
 if err != nil {
 	log.Fatal(err)
 }
@@ -46,12 +46,12 @@ for _, face := range faces {
 // 0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
 ```
 
-Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) contains a confidence score, a bounding box, and five landmarks covering the eyes, nose, and mouth.
+Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Face) contains a confidence score, a bounding box, and five landmarks covering the eyes, nose, and mouth.
 
-For multiple images, create a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detector) to reuse memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
+For multiple images, create a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Detector) to reuse memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
 ```go
-d, err := facedetection.New()
+d, err := yunet.New()
 if err != nil {
 	log.Fatal(err)
 }
@@ -73,7 +73,7 @@ for _, img := range images {
 
 On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native code. On other systems, it uses a slower interpreter.
 
-| Metric | facedetection | YuNet (C++) | [pigo](https://github.com/esimov/pigo) (pure Go) |
+| Metric | yunet | YuNet (C++) | [pigo](https://github.com/esimov/pigo) (pure Go) |
 |---|---:|---:|---:|
 | 1 thread | 12.13 ms / 82 FPS | 9.90 ms / 101 FPS | 46.11 ms / 22 FPS |
 | 10 threads | 439 FPS | 564 FPS | 142 FPS |
@@ -84,7 +84,7 @@ Speed and memory usage are measured using a 640×480 [group photo](testdata/astr
 
 Single-threaded performance on other devices using the same photo:
 
-| Device | facedetection | YuNet (C++) | pigo (pure Go) |
+| Device | yunet | YuNet (C++) | pigo (pure Go) |
 |---|---:|---:|---:|
 | AMD Ryzen 9 9950X (`amd64`) | 18.18 ms / 55 FPS | 12.06 ms / 83 FPS | 60.66 ms / 16 FPS |
 | Raspberry Pi 5 (`arm64`) | 67.25 ms / 15 FPS | 49.96 ms / 20 FPS | 163.10 ms / 6.13 FPS |
@@ -93,7 +93,7 @@ Single-threaded performance on other devices using the same photo:
 
 Issues and pull requests are welcome. Run `go test ./...` to test your changes.
 
-If you change the [Wasm sources](lib/), run `make -C lib` with the Zig version pinned in [CI](.github/workflows/ci.yml) and commit the updated binary.
+If you change the [Wasm sources](lib/), run `make -C lib` with the Zig version used in [CI](.github/workflows/ci.yml) and commit the updated binary.
 
 ## License
 
@@ -101,4 +101,4 @@ Copyright © 2026 Jason Lyu
 
 This software is distributed under the BSD 3-Clause license. See the [LICENSE](LICENSE) file for the full license text.
 
-The embedded Wasm module includes third-party code under its own licenses. See [YuNet](lib/LICENSE.yunet) and [Highway](lib/LICENSE.highway).
+The embedded Wasm module includes third-party code under its own licenses. See upstream [YuNet](lib/LICENSE.yunet) and [Highway](lib/LICENSE.highway).

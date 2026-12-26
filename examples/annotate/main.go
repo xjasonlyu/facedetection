@@ -10,7 +10,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 )
 
 var (
@@ -36,7 +36,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	faces, err := facedetection.Detect(src)
+	faces, err := yunet.Detect(src)
 	if err != nil {
 		log.Fatal(err)
 	}
