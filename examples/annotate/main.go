@@ -3,9 +3,6 @@
 // Usage:
 //
 //	go run ./examples/annotate input.jpg output.jpg
-//
-// The input can be a JPEG or PNG image, and the output is always a JPEG image.
-// EXIF orientation is ignored, so rotate and scale down phone photos first.
 package main
 
 import (
