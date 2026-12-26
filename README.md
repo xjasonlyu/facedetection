@@ -8,7 +8,7 @@
 
 Detect faces and facial landmarks in Go without cgo, shared libraries, or external model files.
 
-This library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) and runs it with [wazero](https://wazero.io/). It is an independent project, not affiliated with the authors of YuNet.
+This library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuNet) (formerly libfacedetection) and runs it with [wazero](https://wazero.io/). It is not affiliated with the upstream project.
 
 | Single face | Group photo |
 | :---: | :---: |
