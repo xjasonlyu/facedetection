@@ -20,92 +20,56 @@ import (
 	"github.com/xjasonlyu/facedetection"
 )
 
-var (
-	green  = color.RGBA{34, 197, 94, 255}
-	blue   = color.RGBA{56, 189, 248, 255}
-	yellow = color.RGBA{250, 204, 21, 255}
-	pink   = color.RGBA{251, 113, 133, 255}
-)
-
-// landmarkColors has the same order as [facedetection.Face.Landmarks].
-var landmarkColors = [5]color.RGBA{
-	blue,   // right eye
-	blue,   // left eye
-	yellow, // nose tip
-	pink,   // right mouth corner
-	pink,   // left mouth corner
-}
-
 func main() {
-	log.SetFlags(0)
 	if len(os.Args) != 3 {
 		log.Fatal("usage: annotate input.jpg output.jpg")
 	}
-	if err := annotate(os.Args[1], os.Args[2]); err != nil {
-		log.Fatal(err)
-	}
-}
 
-func annotate(input, output string) error {
-	in, err := os.Open(input)
+	in, err := os.Open(os.Args[1])
 	if err != nil {
-		return err
+		log.Fatal(err)
 	}
 	defer in.Close()
 
-	img, _, err := image.Decode(in)
+	src, _, err := image.Decode(in)
 	if err != nil {
-		return err
+		log.Fatal(err)
 	}
-	faces, err := facedetection.Detect(img)
+	faces, err := facedetection.Detect(src)
 	if err != nil {
-		return err
+		log.Fatal(err)
 	}
 
-	// Decoded images may be read-only, so draw on a copy.
-	dst := image.NewRGBA(img.Bounds())
-	draw.Draw(dst, dst.Rect, img, dst.Rect.Min, draw.Src)
-	width := max(1, max(dst.Rect.Dx(), dst.Rect.Dy())/400)
+	img := image.NewRGBA(src.Bounds())
+	draw.Draw(img, img.Rect, src, img.Rect.Min, draw.Src)
+	fill := func(x0, y0, x1, y1 int, c color.Color) {
+		draw.Draw(img, image.Rect(x0, y0, x1, y1), image.NewUniform(c), image.Point{}, draw.Src)
+	}
+
+	green, red := color.RGBA{G: 255, A: 255}, color.RGBA{R: 255, A: 255}
+	w := 1 + img.Rect.Dx()/500 // line width
 	for _, face := range faces {
 		if face.Score <= 0.5 { // skip likely false positives
 			continue
 		}
-		drawBox(dst, face.Rect, width, green)
-		for i, p := range face.Landmarks {
-			drawDot(dst, p, width+1, landmarkColors[i])
+		p, q := face.Rect.Min, face.Rect.Max
+		fill(p.X, p.Y, q.X, p.Y+w, green) // top
+		fill(p.X, q.Y-w, q.X, q.Y, green) // bottom
+		fill(p.X, p.Y, p.X+w, q.Y, green) // left
+		fill(q.X-w, p.Y, q.X, q.Y, green) // right
+		for _, p := range face.Landmarks {
+			fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, red)
 		}
 	}
 
-	out, err := os.Create(output)
+	out, err := os.Create(os.Args[2])
 	if err != nil {
-		return err
+		log.Fatal(err)
 	}
-	defer out.Close()
-	if err := jpeg.Encode(out, dst, nil); err != nil {
-		return err
+	if err := jpeg.Encode(out, img, nil); err != nil {
+		log.Fatal(err)
 	}
-	return out.Close()
-}
-
-// drawBox draws the outline of r with lines of the given width.
-func drawBox(dst draw.Image, r image.Rectangle, width int, c color.Color) {
-	for _, side := range []image.Rectangle{
-		image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+width), // top
-		image.Rect(r.Min.X, r.Max.Y-width, r.Max.X, r.Max.Y), // bottom
-		image.Rect(r.Min.X, r.Min.Y, r.Min.X+width, r.Max.Y), // left
-		image.Rect(r.Max.X-width, r.Min.Y, r.Max.X, r.Max.Y), // right
-	} {
-		draw.Draw(dst, side, image.NewUniform(c), image.Point{}, draw.Src)
-	}
-}
-
-// drawDot draws a filled circle centered on p.
-func drawDot(dst draw.Image, p image.Point, radius int, c color.Color) {
-	for y := -radius; y <= radius; y++ {
-		for x := -radius; x <= radius; x++ {
-			if x*x+y*y <= radius*radius {
-				dst.Set(p.X+x, p.Y+y, c)
-			}
-		}
+	if err := out.Close(); err != nil {
+		log.Fatal(err)
 	}
 }
