@@ -1,8 +1,4 @@
 // Command annotate draws the faces and landmarks detected in a photo.
-//
-// Usage:
-//
-//	go run ./examples/annotate input.jpg output.jpg
 package main
 
 import (
