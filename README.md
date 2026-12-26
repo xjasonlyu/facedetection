@@ -30,10 +30,10 @@ go get github.com/xjasonlyu/facedetection
 
 ## Usage
 
-[`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence. In the code below, `img` is the decoded [astronaut photo](testdata/astronaut.jpg). See [example_test.go](example_test.go) for runnable examples.
+[`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence.
 
 ```go
-faces, err := facedetection.Detect(img)
+faces, err := facedetection.Detect(img) // testdata/astronaut.jpg
 if err != nil {
 	log.Fatal(err)
 }
@@ -46,7 +46,7 @@ for _, face := range faces {
 // 0.94 (99,72)-(227,219) [(134,126) (192,129) (162,157) (134,179) (185,182)]
 ```
 
-Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) has a confidence score, a bounding box, and five landmarks: the eyes, the tip of the nose, and the corners of the mouth. For each pair, the landmark on the subject's right comes first.
+Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) contains a confidence score, a bounding box, and five landmarks covering the eyes, nose, and mouth.
 
 For multiple images, create a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detector) to reuse memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
@@ -67,7 +67,7 @@ for _, img := range images {
 ```
 
 > [!TIP]
-> `Detect` processes images at full resolution. Scale down large images first to reduce processing time and memory usage.
+> `Detect` processes images at full resolution. A 12-megapixel photo takes over 1 GB of memory, so scale down large images first.
 
 ## Performance
 
@@ -82,7 +82,7 @@ On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native 
 
 Speed and memory usage are measured using a 640×480 [group photo](testdata/astronaut_class_2013.jpg) on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
 
-On other devices, detecting faces in the same 640×480 photo with one thread takes:
+Single-threaded performance on other devices using the same photo:
 
 | Device | facedetection | YuNet (C++) | pigo (pure Go) |
 |---|---:|---:|---:|
