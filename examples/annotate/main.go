@@ -17,8 +17,6 @@ var (
 	red   = color.RGBA{R: 255, A: 255}
 	green = color.RGBA{G: 255, A: 255}
 	blue  = color.RGBA{B: 255, A: 255}
-
-	landmarkColors = [5]color.RGBA{blue, blue, red, red, red}
 )
 
 func main() {
@@ -49,6 +47,9 @@ func main() {
 	}
 
 	w := 1 + b.Dx()/500 // line width
+	dot := func(p image.Point, c color.Color) {
+		fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, c)
+	}
 	for _, face := range faces {
 		if face.Score > 0.5 { // skip likely false positives
 			r := face.Rect
@@ -56,9 +57,12 @@ func main() {
 			fill(r.Min.X, r.Max.Y-w, r.Max.X, r.Max.Y, green)
 			fill(r.Min.X, r.Min.Y, r.Min.X+w, r.Max.Y, green)
 			fill(r.Max.X-w, r.Min.Y, r.Max.X, r.Max.Y, green)
-			for i, p := range face.Landmarks {
-				fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, landmarkColors[i])
-			}
+			l := face.Landmarks
+			dot(l.RightEye, blue)
+			dot(l.LeftEye, blue)
+			dot(l.Nose, red)
+			dot(l.MouthRight, red)
+			dot(l.MouthLeft, red)
 		}
 	}
 
