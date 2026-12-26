@@ -14,13 +14,11 @@ import (
 )
 
 var (
-	green  = color.RGBA{R: 34, G: 197, B: 94, A: 255}
-	blue   = color.RGBA{R: 56, G: 182, B: 255, A: 255}
-	yellow = color.RGBA{R: 250, G: 190, B: 30, A: 255}
-	pink   = color.RGBA{R: 251, G: 113, B: 133, A: 255}
+	red   = color.RGBA{R: 255, A: 255}
+	green = color.RGBA{G: 255, A: 255}
+	blue  = color.RGBA{B: 255, A: 255}
 
-	// Eyes, nose tip, and mouth corners, in the order of Face.Landmarks.
-	landmarkColors = [5]color.RGBA{blue, blue, yellow, pink, pink}
+	landmarkColors = [5]color.RGBA{blue, blue, red, red, red}
 )
 
 func main() {
