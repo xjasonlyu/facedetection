@@ -82,7 +82,7 @@ On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native 
 
 Speed and memory usage are measured using a 640×480 [group photo](testdata/astronaut_class_2013.jpg) on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
 
-On other devices, detecting faces in the same 640×480 photo with one thread takes:
+Single-threaded performance on other devices using the same photo:
 
 | Device | facedetection | YuNet (C++) | pigo (pure Go) |
 |---|---:|---:|---:|
