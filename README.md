@@ -30,7 +30,7 @@ go get github.com/xjasonlyu/yunet
 
 ## Usage
 
-[`yunet.Detect`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Detect) takes an `image.Image` and returns faces in descending order of confidence.
+[`Detect`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Detect) takes an `image.Image` and returns faces in descending order of confidence.
 
 ```go
 faces, err := yunet.Detect(img) // testdata/astronaut.jpg
