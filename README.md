@@ -33,8 +33,7 @@ go get github.com/xjasonlyu/facedetection
 [`facedetection.Detect`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detect) takes an `image.Image` and returns faces in descending order of confidence.
 
 ```go
-// img is decoded from testdata/astronaut.jpg
-faces, err := facedetection.Detect(img)
+faces, err := facedetection.Detect(img) // testdata/astronaut.jpg
 if err != nil {
 	log.Fatal(err)
 }
