@@ -91,9 +91,9 @@ Single-threaded performance on other devices using the same photo:
 
 ## Contributing
 
-Issues and pull requests are welcome. Test your changes with `go test ./...`.
+Issues and pull requests are welcome. Run `go test ./...` to test your changes.
 
-If you change the [Wasm sources](lib/), run `make -C lib` with the [Zig version used in CI](.github/workflows/ci.yml) and commit the updated `lib/yunet.wasm`.
+If you change the [Wasm sources](lib/), run `make -C lib` with the [Zig version used in CI](.github/workflows/ci.yml) and commit the updated binary.
 
 ## License
 
