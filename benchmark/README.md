@@ -2,7 +2,7 @@
 
 These benchmarks measure speed, peak memory usage, and detection accuracy for three implementations:
 
-- [yunet](../README.md), this library, runs YuNet as WebAssembly with [wazero](https://wazero.io/).
+- The [yunet](../README.md) Go package runs a WebAssembly build of YuNet with [wazero](https://wazero.io/).
 - [YuNet (C++)](https://github.com/ShiqiYu/YuNet) runs the same model as a native shared library loaded with [purego](https://github.com/ebitengine/purego).
 - [pigo](https://github.com/esimov/pigo) is a pure Go face detector configured as shown in its README.
 
