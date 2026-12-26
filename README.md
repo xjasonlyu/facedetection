@@ -14,6 +14,12 @@ The library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuN
 | :---: | :---: |
 | <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
 
+To draw faces and landmarks like this, clone this repository and run the [annotate example](examples/annotate/main.go). You can also use your own photo as the input.
+
+```bash
+go run ./examples/annotate testdata/astronaut.jpg output.jpg
+```
+
 ## Install
 
 Requires Go 1.25 or later.
@@ -41,12 +47,6 @@ for _, face := range faces {
 ```
 
 Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Face) has a confidence score, a bounding box, and five landmarks: the eyes, the tip of the nose, and the corners of the mouth. For each pair, the landmark on the subject's right comes first.
-
-To draw the faces and landmarks on your own photo, clone this repository and run the [annotate example](examples/annotate/main.go):
-
-```bash
-go run ./examples/annotate input.jpg output.jpg
-```
 
 For multiple images, create a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/facedetection#Detector) to reuse memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
