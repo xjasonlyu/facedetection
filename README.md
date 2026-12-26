@@ -14,6 +14,12 @@ The library embeds a WebAssembly build of [YuNet](https://github.com/ShiqiYu/YuN
 | :---: | :---: |
 | <img src="docs/demo_single.jpg" alt="Single face and five facial landmarks detected" width="400"> | <img src="docs/demo_group.jpg" alt="Eight faces and facial landmarks detected in a group photo" width="400"> |
 
+Try the [annotate example](examples/annotate/main.go) with a sample photo or your own:
+
+```bash
+go run ./examples/annotate testdata/astronaut.jpg output.jpg
+```
+
 ## Install
 
 Requires Go 1.25 or later.
