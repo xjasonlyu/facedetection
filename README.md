@@ -93,7 +93,7 @@ Single-threaded performance on other devices using the same photo:
 
 Issues and pull requests are welcome. Run `go test ./...` to test your changes.
 
-If you change the [Wasm sources](lib/), run `make -C lib` with the Zig version pinned in [CI](.github/workflows/ci.yml) and commit the updated binary.
+If you change the [Wasm sources](lib/), run `make -C lib` with the Zig version used in [CI](.github/workflows/ci.yml) and commit the updated binary.
 
 ## License
 
