@@ -1,6 +1,6 @@
-// Package yunet detects faces in images using the [YuNet] model.
+// Package yunet detects faces and facial landmarks using the [YuNet] model.
 //
-// YuNet is compiled to WebAssembly and embedded, so cgo is not required.
+// It embeds a WebAssembly build of YuNet, so cgo is not required.
 //
 // [YuNet]: https://github.com/ShiqiYu/YuNet
 package yunet
