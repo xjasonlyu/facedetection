@@ -183,13 +183,9 @@ func (d *Detector) detect(img image.Image) ([]Face, error) {
 type rawFace struct {
 	Score      int16 // from 0 to 100
 	X, Y, W, H int16
-	Landmarks  struct {
-		RightEye, LeftEye, Nose, MouthRight, MouthLeft rawPoint
-	}
-	_ int16 // unused
+	Landmarks  [5]struct{ X, Y int16 }
+	_          int16 // unused
 }
-
-type rawPoint struct{ X, Y int16 }
 
 // parseFaces parses the result buffer, which holds the number of faces followed
 // by the faces. It adds origin to their coordinates.
@@ -203,7 +199,7 @@ func parseFaces(buf []byte, origin image.Point) ([]Face, error) {
 		return nil, err
 	}
 
-	point := func(p rawPoint) image.Point {
+	point := func(p struct{ X, Y int16 }) image.Point {
 		return origin.Add(image.Pt(int(p.X), int(p.Y)))
 	}
 	faces := make([]Face, n)
@@ -213,11 +209,11 @@ func parseFaces(buf []byte, origin image.Point) ([]Face, error) {
 		f.Rect.Min = origin.Add(image.Pt(int(r.X), int(r.Y)))
 		f.Rect.Max = f.Rect.Min.Add(image.Pt(int(r.W), int(r.H)))
 		f.Landmarks = Landmarks{
-			RightEye:   point(r.Landmarks.RightEye),
-			LeftEye:    point(r.Landmarks.LeftEye),
-			Nose:       point(r.Landmarks.Nose),
-			MouthRight: point(r.Landmarks.MouthRight),
-			MouthLeft:  point(r.Landmarks.MouthLeft),
+			RightEye:   point(r.Landmarks[0]),
+			LeftEye:    point(r.Landmarks[1]),
+			Nose:       point(r.Landmarks[2]),
+			MouthRight: point(r.Landmarks[3]),
+			MouthLeft:  point(r.Landmarks[4]),
 		}
 	}
 	return faces, nil
