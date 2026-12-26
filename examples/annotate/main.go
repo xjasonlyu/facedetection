@@ -14,6 +14,7 @@ import (
 )
 
 func main() {
+	log.SetFlags(0)
 	if len(os.Args) != 3 {
 		log.Fatal("usage: annotate input.jpg output.jpg")
 	}
@@ -22,9 +23,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer in.Close()
-
 	src, _, err := image.Decode(in)
+	in.Close()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -33,14 +33,15 @@ func main() {
 		log.Fatal(err)
 	}
 
-	img := image.NewRGBA(src.Bounds())
-	draw.Draw(img, img.Rect, src, img.Rect.Min, draw.Src)
+	b := src.Bounds()
+	dst := image.NewRGBA(b)
+	draw.Draw(dst, b, src, b.Min, draw.Src)
 	fill := func(x0, y0, x1, y1 int, c color.Color) {
-		draw.Draw(img, image.Rect(x0, y0, x1, y1), image.NewUniform(c), image.Point{}, draw.Src)
+		draw.Draw(dst, image.Rect(x0, y0, x1, y1), image.NewUniform(c), image.Point{}, draw.Src)
 	}
 
 	green, red := color.RGBA{G: 255, A: 255}, color.RGBA{R: 255, A: 255}
-	w := 1 + img.Rect.Dx()/500 // line width
+	w := 1 + b.Dx()/500 // line width
 	for _, face := range faces {
 		if face.Score > 0.5 { // skip likely false positives
 			r := face.Rect
@@ -58,7 +59,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := jpeg.Encode(out, img, nil); err != nil {
+	if err := jpeg.Encode(out, dst, nil); err != nil {
 		log.Fatal(err)
 	}
 	if err := out.Close(); err != nil {
