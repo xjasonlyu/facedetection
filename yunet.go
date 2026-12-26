@@ -1,7 +1,6 @@
 // Package yunet detects faces in images using the [YuNet] model.
 //
-// It is an independent Go library, not part of the upstream project. YuNet is
-// compiled to WebAssembly and embedded, so cgo is not required.
+// YuNet is compiled to WebAssembly and embedded, so cgo is not required.
 //
 // [YuNet]: https://github.com/ShiqiYu/YuNet
 package yunet
