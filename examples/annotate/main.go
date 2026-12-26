@@ -42,16 +42,15 @@ func main() {
 	green, red := color.RGBA{G: 255, A: 255}, color.RGBA{R: 255, A: 255}
 	w := 1 + img.Rect.Dx()/500 // line width
 	for _, face := range faces {
-		if face.Score <= 0.5 { // skip likely false positives
-			continue
-		}
-		p, q := face.Rect.Min, face.Rect.Max
-		fill(p.X, p.Y, q.X, p.Y+w, green) // top
-		fill(p.X, q.Y-w, q.X, q.Y, green) // bottom
-		fill(p.X, p.Y, p.X+w, q.Y, green) // left
-		fill(q.X-w, p.Y, q.X, q.Y, green) // right
-		for _, p := range face.Landmarks {
-			fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, red)
+		if face.Score > 0.5 { // skip likely false positives
+			r := face.Rect
+			fill(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+w, green)
+			fill(r.Min.X, r.Max.Y-w, r.Max.X, r.Max.Y, green)
+			fill(r.Min.X, r.Min.Y, r.Min.X+w, r.Max.Y, green)
+			fill(r.Max.X-w, r.Min.Y, r.Max.X, r.Max.Y, green)
+			for _, p := range face.Landmarks {
+				fill(p.X-w, p.Y-w, p.X+w+1, p.Y+w+1, red)
+			}
 		}
 	}
 
