@@ -80,7 +80,7 @@ On supported `amd64` and `arm64` systems, wazero compiles WebAssembly to native 
 | Peak memory, 1 thread | 50 MiB | 43 MiB | 14 MiB |
 | Average precision | 84.0% | 84.0% | 36.5% |
 
-Speed and memory usage are measured using a 640×480 [group photo](testdata/astronaut_class_2013.jpg) on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See [more results and how to reproduce them](benchmark/README.md).
+Speed and memory usage are measured using a 640×480 [group photo](testdata/astronaut_class_2013.jpg) on a 10-core Apple M5. Average precision is measured at IoU 0.5 on the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set for faces at least 20 pixels tall. See the [benchmark](benchmark/README.md) for more results and how to reproduce them.
 
 Single-threaded performance on other devices using the same photo:
 
@@ -93,7 +93,7 @@ Single-threaded performance on other devices using the same photo:
 
 Issues and pull requests are welcome. Run `go test ./...` to test your changes.
 
-The Wasm module is built from pinned revisions of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). If you change its sources, run `make -C lib` with the [Zig version used in CI](.github/workflows/ci.yml) and commit the updated binary. CI verifies that it matches the sources.
+If you change the [Wasm sources](lib/), run `make -C lib` with the Zig version pinned in [CI](.github/workflows/ci.yml) and commit the updated binary.
 
 ## License
 
