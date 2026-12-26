@@ -1,4 +1,4 @@
-# yunet
+# YuNet for Go
 
 [![CI](https://github.com/xjasonlyu/yunet/actions/workflows/ci.yml/badge.svg)](https://github.com/xjasonlyu/yunet/actions/workflows/ci.yml)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/xjasonlyu/yunet)](go.mod)
