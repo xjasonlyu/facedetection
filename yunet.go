@@ -1,9 +1,10 @@
-// Package facedetection detects faces in images using [YuNet].
+// Package yunet detects faces in images using the [YuNet] model.
 //
-// The library is compiled to WebAssembly and embedded, so cgo is not required.
+// It is an independent Go library, not part of the upstream project. YuNet is
+// compiled to WebAssembly and embedded, so cgo is not required.
 //
 // [YuNet]: https://github.com/ShiqiYu/YuNet
-package facedetection
+package yunet
 
 import (
 	"errors"
@@ -16,14 +17,14 @@ import (
 var (
 	// ErrClosed is returned by [Detector.Detect] if the Detector is closed or was
 	// not created by [New].
-	ErrClosed = errors.New("facedetection: detector is closed")
+	ErrClosed = errors.New("yunet: detector is closed")
 
 	// ErrEmptyImage is returned if the image is nil or has empty bounds.
-	ErrEmptyImage = errors.New("facedetection: empty image")
+	ErrEmptyImage = errors.New("yunet: empty image")
 
 	// ErrImageTooLarge is returned if the image is wider or taller than 32767
 	// pixels, or has more than about 33 megapixels.
-	ErrImageTooLarge = errors.New("facedetection: image too large")
+	ErrImageTooLarge = errors.New("yunet: image too large")
 )
 
 // A Face is a face detected in an image. Its coordinates are in the coordinate

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 )
 
 const (
@@ -33,7 +33,7 @@ type label struct {
 type photo struct {
 	name   string
 	labels []label
-	faces  [][]facedetection.Face // by library
+	faces  [][]yunet.Face // by library
 }
 
 type heightRange struct {
@@ -168,7 +168,7 @@ func detectNext(photos []photo, libs []library, z *zip.Reader, next *atomic.Int6
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.name, err)
 		}
-		p.faces = make([][]facedetection.Face, len(detectors))
+		p.faces = make([][]yunet.Face, len(detectors))
 		for j, d := range detectors {
 			faces, err := d.Detect(img)
 			if err != nil {
@@ -212,9 +212,9 @@ type detection struct {
 }
 
 // match leaves out faces whose label is ignored or outside r.
-func match(faces []facedetection.Face, labels []label, r heightRange, minIoU float64) []detection {
+func match(faces []yunet.Face, labels []label, r heightRange, minIoU float64) []detection {
 	faces = slices.Clone(faces)
-	slices.SortStableFunc(faces, func(a, b facedetection.Face) int { return cmp.Compare(b.Score, a.Score) })
+	slices.SortStableFunc(faces, func(a, b yunet.Face) int { return cmp.Compare(b.Score, a.Score) })
 
 	var ds []detection
 	matched := make([]bool, len(labels))

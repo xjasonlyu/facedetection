@@ -8,11 +8,11 @@ import (
 
 	"github.com/ebitengine/purego"
 	pigo "github.com/esimov/pigo/pkg"
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 )
 
 type detector interface {
-	Detect(img *image.RGBA) ([]facedetection.Face, error)
+	Detect(img *image.RGBA) ([]yunet.Face, error)
 	Close() error
 }
 
@@ -22,8 +22,8 @@ type library struct {
 }
 
 var libraries = []library{
-	{"facedetection", newWasmDetector},
-	{"YuNet", newNativeDetector},
+	{"yunet", newWasmDetector},
+	{"YuNet (C++)", newNativeDetector},
 	{"pigo", func() (detector, error) { return pigoDetector{pigo.UnpackCascade()}, nil }},
 	{baseline, func() (detector, error) { return noDetector{}, nil }},
 }
@@ -33,8 +33,8 @@ const baseline = "Baseline"
 
 type noDetector struct{}
 
-func (noDetector) Detect(*image.RGBA) ([]facedetection.Face, error) { return nil, nil }
-func (noDetector) Close() error                                     { return nil }
+func (noDetector) Detect(*image.RGBA) ([]yunet.Face, error) { return nil, nil }
+func (noDetector) Close() error                             { return nil }
 
 const resultSize = 0x9000 // from facedetect_hw.h
 
@@ -75,7 +75,7 @@ type rawFace struct {
 	_          int16 // unused
 }
 
-func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
+func (d *nativeDetector) Detect(img *image.RGBA) ([]yunet.Face, error) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	size := w * h * 3
 	if cap(d.bgr) < size {
@@ -102,7 +102,7 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	if _, err := binary.Decode(d.result[4:], binary.LittleEndian, raw); err != nil {
 		return nil, err
 	}
-	faces := make([]facedetection.Face, n)
+	faces := make([]yunet.Face, n)
 	for i, r := range raw {
 		f := &faces[i]
 		f.Score = float64(r.Score) / 100
@@ -114,17 +114,17 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	return faces, nil
 }
 
-type wasmDetector struct{ *facedetection.Detector }
+type wasmDetector struct{ *yunet.Detector }
 
 func newWasmDetector() (detector, error) {
-	d, err := facedetection.New()
+	d, err := yunet.New()
 	if err != nil {
 		return nil, err
 	}
 	return wasmDetector{d}, nil
 }
 
-func (d wasmDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
+func (d wasmDetector) Detect(img *image.RGBA) ([]yunet.Face, error) {
 	return d.Detector.Detect(img)
 }
 
@@ -133,7 +133,7 @@ type pigoDetector struct{ *pigo.Pigo }
 
 func (pigoDetector) Close() error { return nil }
 
-func (d pigoDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
+func (d pigoDetector) Detect(img *image.RGBA) ([]yunet.Face, error) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	dets := d.RunClassifier(&pigo.CascadeParams{
 		MinSize:     20,
@@ -149,7 +149,7 @@ func (d pigoDetector) Detect(img *image.RGBA) ([]facedetection.Face, error) {
 	}, 0)
 	dets = d.ClusterDetections(dets, 0.2)
 
-	faces := make([]facedetection.Face, len(dets))
+	faces := make([]yunet.Face, len(dets))
 	for i, det := range dets {
 		x, y := det.Col-det.Scale/2, det.Row-det.Scale/2
 		faces[i].Score = float64(det.Q)

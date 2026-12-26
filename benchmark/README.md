@@ -2,8 +2,8 @@
 
 These benchmarks measure speed, peak memory usage, and detection accuracy for three implementations:
 
-- [YuNet](https://github.com/ShiqiYu/YuNet) runs as a native C++ shared library loaded with [purego](https://github.com/ebitengine/purego).
-- [facedetection](../README.md) runs YuNet as WebAssembly with [wazero](https://wazero.io/).
+- [YuNet (C++)](https://github.com/ShiqiYu/YuNet) runs as a native shared library loaded with [purego](https://github.com/ebitengine/purego).
+- [yunet](../README.md) runs the same model as WebAssembly with [wazero](https://wazero.io/).
 - [pigo](https://github.com/esimov/pigo) is a pure Go face detector configured as shown in its README.
 
 Both YuNet builds use the same upstream commit. The native build uses the unmodified sources. The Wasm build includes [kernels tuned for wazero](../lib/wazero_kernels.cpp), so the timing difference is only a rough estimate of WebAssembly overhead.
@@ -34,7 +34,7 @@ The first run uses `curl` to download the [WIDER FACE](http://shuoyang1213.me/WI
 make test
 ```
 
-This checks that facedetection and native YuNet find the same faces in the three sample photos.
+This checks that both YuNet builds find the same faces in the three sample photos.
 
 ## Results
 
@@ -44,7 +44,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 #### Speed
 
-| Image | Threads | facedetection | YuNet | pigo |
+| Image | Threads | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 320x240 | 1 | 3.26 ms / 307 FPS | 2.64 ms / 379 FPS | 9.01 ms / 111 FPS |
 | 640x480 | 1 | 12.13 ms / 82 FPS | 9.90 ms / 101 FPS | 46.11 ms / 22 FPS |
@@ -55,7 +55,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 #### Peak memory
 
-| Image | Threads | facedetection | YuNet | pigo | Baseline |
+| Image | Threads | yunet | YuNet (C++) | pigo | Baseline |
 |---|---:|---:|---:|---:|---:|
 | 320x240 | 1 | 24 MiB | 17 MiB | 13 MiB | 7 MiB |
 | 640x480 | 1 | 50 MiB | 43 MiB | 14 MiB | 8 MiB |
@@ -66,7 +66,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 #### Average precision at IoU 0.5
 
-| Face height | Faces | facedetection | YuNet | pigo |
+| Face height | Faces | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 79.7% | 79.7% | 31.8% |
 | 50–99 px | 4595 | 89.8% | 89.8% | 43.6% |
@@ -75,7 +75,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 #### Average precision at IoU 0.3
 
-| Face height | Faces | facedetection | YuNet | pigo |
+| Face height | Faces | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 86.8% | 86.8% | 36.1% |
 | 50–99 px | 4595 | 93.7% | 93.7% | 47.6% |
@@ -84,7 +84,7 @@ Apple M5 (10 CPUs), darwin/arm64, go1.27.5
 
 #### Recall at 1 false positive per 10 images (IoU 0.5)
 
-| Face height | Faces | facedetection | YuNet | pigo |
+| Face height | Faces | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 20–49 px | 12596 | 63.6% | 63.6% | 26.0% |
 | 50–99 px | 4595 | 86.0% | 86.0% | 40.2% |
@@ -99,14 +99,14 @@ These results were measured in a KVM virtual machine, using only the 640x480 ima
 
 #### Speed
 
-| Image | Threads | facedetection | YuNet | pigo |
+| Image | Threads | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 640x480 | 1 | 18.18 ms / 55 FPS | 12.06 ms / 83 FPS | 60.66 ms / 16 FPS |
 | 640x480 | 2 | 103 FPS | 145 FPS | 32 FPS |
 
 #### Peak memory
 
-| Image | Threads | facedetection | YuNet | pigo |
+| Image | Threads | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 640x480 | 1 | 49 MiB | 45 MiB | 13 MiB |
 | 640x480 | 2 | 84 MiB | 79 MiB | 15 MiB |
@@ -119,7 +119,7 @@ Accuracy wasn't measured on this device.
 
 #### Speed
 
-| Image | Threads | facedetection | YuNet | pigo |
+| Image | Threads | yunet | YuNet (C++) | pigo |
 |---|---:|---:|---:|---:|
 | 320x240 | 1 | 17.75 ms / 56 FPS | 13.24 ms / 76 FPS | 32.11 ms / 31 FPS |
 | 640x480 | 1 | 67.25 ms / 15 FPS | 49.96 ms / 20 FPS | 163.10 ms / 6.13 FPS |
@@ -130,7 +130,7 @@ Accuracy wasn't measured on this device.
 
 #### Peak memory
 
-| Image | Threads | facedetection | YuNet | pigo | Baseline |
+| Image | Threads | yunet | YuNet (C++) | pigo | Baseline |
 |---|---:|---:|---:|---:|---:|
 | 320x240 | 1 | 22 MiB | 18 MiB | 12 MiB | 7 MiB |
 | 640x480 | 1 | 48 MiB | 44 MiB | 13 MiB | 8 MiB |

@@ -1,4 +1,4 @@
-package facedetection
+package yunet
 
 import (
 	"fmt"
