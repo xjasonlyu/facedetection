@@ -1,3 +1,6 @@
 profile: cover.out
 threshold:
   total: 85
+exclude:
+  paths:
+    - ^examples/
