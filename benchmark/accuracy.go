@@ -64,10 +64,10 @@ func runAccuracy() error {
 
 	fmt.Printf("WIDER FACE validation set, %d images\n", len(photos))
 	for _, minIoU := range []float64{0.5, 0.3} {
-		fmt.Printf("\n### Average precision at IoU %v\n", minIoU)
+		fmt.Printf("\n#### Average precision at IoU %v\n", minIoU)
 		printAccuracy(photos, libs, minIoU, averagePrecision)
 	}
-	fmt.Println("\n### Recall at 1 false positive per 10 images (IoU 0.5)")
+	fmt.Println("\n#### Recall at 1 false positive per 10 images (IoU 0.5)")
 	printAccuracy(photos, libs, 0.5, func(ds []detection, total int) float64 {
 		return recallAt(ds, total, len(photos)/10)
 	})

@@ -217,22 +217,29 @@ func printTables(results map[benchCase][]result) {
 	fmt.Printf("%s (%d CPUs), %s/%s, %s\n\n",
 		cpuName(), runtime.NumCPU(), runtime.GOOS, runtime.GOARCH, runtime.Version())
 
-	fmt.Println("### Speed")
+	fmt.Println("#### Speed")
 	printTable(func(c benchCase) string {
 		if c.Library == baseline {
 			return ""
 		}
 		fps := median(results[c], func(r result) float64 { return r.FPS })
 		if c.Threads > 1 {
-			return fmt.Sprintf("%.0f FPS", fps)
+			return formatFPS(fps)
 		}
-		return fmt.Sprintf("%.2f ms / %.0f FPS", 1000/fps, fps)
+		return fmt.Sprintf("%.2f ms / %s", 1000/fps, formatFPS(fps))
 	})
 
-	fmt.Println("\n### Peak memory")
+	fmt.Println("\n#### Peak memory")
 	printTable(func(c benchCase) string {
 		return fmt.Sprintf("%.0f MiB", median(results[c], func(r result) float64 { return r.Memory }))
 	})
+}
+
+func formatFPS(fps float64) string {
+	if fps < 10 {
+		return fmt.Sprintf("%.2f FPS", fps)
+	}
+	return fmt.Sprintf("%.0f FPS", fps)
 }
 
 // printTable leaves out libraries whose cells are empty.
