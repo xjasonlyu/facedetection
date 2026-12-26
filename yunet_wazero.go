@@ -1,4 +1,4 @@
-package facedetection
+package yunet
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/experimental"
 
-	"github.com/xjasonlyu/facedetection/internal/allocator"
+	"github.com/xjasonlyu/yunet/internal/allocator"
 )
 
 //go:embed lib/yunet.wasm
@@ -33,7 +33,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 		wazero.NewRuntimeConfig().WithDebugInfoEnabled(false))
 	m, err := r.CompileModule(ctx, wasmBinary)
 	if err != nil {
-		panic("facedetection: " + err.Error())
+		panic("yunet: " + err.Error())
 	}
 	return r, m
 })
@@ -71,7 +71,7 @@ func New() (*Detector, error) {
 	ctx := experimental.WithMemoryAllocator(context.Background(), allocator.New())
 	mod, err := r.InstantiateModule(ctx, m, config)
 	if err != nil {
-		return nil, fmt.Errorf("facedetection: %w", err)
+		return nil, fmt.Errorf("yunet: %w", err)
 	}
 	return &Detector{
 		mod:        mod,
@@ -99,7 +99,7 @@ func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 	defer func() {
 		// Reading a malformed img can panic.
 		if r := recover(); r != nil {
-			err = fmt.Errorf("facedetection: panic: %v", r)
+			err = fmt.Errorf("yunet: panic: %v", r)
 		}
 		// The module may be in an inconsistent state, so do not reuse it.
 		if err != nil {
@@ -108,7 +108,7 @@ func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 	}()
 
 	if faces, err = d.detect(img); err != nil {
-		return nil, fmt.Errorf("facedetection: %w", err)
+		return nil, fmt.Errorf("yunet: %w", err)
 	}
 	return faces, nil
 }

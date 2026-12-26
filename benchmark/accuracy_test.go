@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 )
 
 func TestParseLabels(t *testing.T) {
@@ -68,7 +68,7 @@ func TestMatch(t *testing.T) {
 		{square(300, 60), false},
 		{square(600, 48), false},
 	}
-	faces := []facedetection.Face{
+	faces := []yunet.Face{
 		{Score: 0.7, Rect: square(1, 30)},    // duplicate of the next one
 		{Score: 0.9, Rect: square(0, 30)},    // correct
 		{Score: 0.85, Rect: square(600, 52)}, // outside r, but matches a label in r
