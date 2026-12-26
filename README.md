@@ -91,9 +91,9 @@ Single-threaded performance on other devices using the same photo:
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `go test ./...` to test your changes.
+Issues and pull requests are welcome. Test your changes with `go test ./...`.
 
-The Wasm module is built from pinned revisions of YuNet and [Highway](https://github.com/google/highway), along with [kernels tuned for wazero](lib/wazero_kernels.cpp). If you change its sources, run `make -C lib` with the [Zig version used in CI](.github/workflows/ci.yml) and commit the updated binary. CI verifies that it matches the sources.
+If you change the [Wasm sources](lib/), run `make -C lib` with the [Zig version used in CI](.github/workflows/ci.yml) and commit the updated `lib/yunet.wasm`.
 
 ## License
 
