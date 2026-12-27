@@ -20,6 +20,21 @@ Try the [annotate example](examples/annotate/main.go) with a sample photo or you
 go run ./examples/annotate testdata/astronaut.jpg output.jpg
 ```
 
+## Comparison
+
+| | yunet | [GoCV](https://gocv.io/) (YuNet) | GoCV (Haar) | [pigo](https://github.com/esimov/pigo) |
+|---|:---:|:---:|:---:|:---:|
+| Neural network | ✅ | ✅ | ❌ | ❌ |
+| No cgo or shared libraries | ✅ | ❌ | ❌ | ✅ |
+| Embedded model | ✅ | ❌ | ❌ | ✅ |
+| Facial landmarks | ✅ | ✅ | ❌ | ✅ |
+| Faces found | 84.1% | 84.3% | 33.9% | 38.5% |
+| Time per image | 12 ms | 8 ms | 41 ms | 46 ms |
+
+"Faces found" is the share of labeled faces found in the [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) validation set when each detector is allowed as many false positives as the Haar cascade, about 1.8 per image. It only counts faces at least 20 pixels tall. Times are for a 640×480 photo on one thread of an Apple M5.
+
+GoCV 0.43 was tested separately and is not part of the [benchmark](benchmark/README.md).
+
 ## Install
 
 Requires Go 1.25 or later.
