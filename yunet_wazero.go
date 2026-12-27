@@ -45,7 +45,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 // A Detector is not safe for concurrent use by multiple goroutines.
 // Use one per goroutine instead.
 type Detector struct {
-	// Behind a pointer so copies share the state and its cleanup.
+	// The state is behind a pointer so that copies share it and its cleanup.
 	*detector
 }
 
@@ -160,8 +160,9 @@ func (d *detector) closeLocked() error {
 	return mod.Close(context.Background())
 }
 
-// detectLocked calls facedetect_hw_cnn on img. On error, the caller must close the
-// module to release the buffer, because calling free is not safe after a trap.
+// detectLocked calls facedetect_hw_cnn on img. On error, the caller must close
+// the module to release the buffer, because calling free is not safe after a
+// trap.
 func (d *detector) detectLocked(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
