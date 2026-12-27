@@ -46,7 +46,7 @@ for _, face := range faces {
 // 0.94 (99,72)-(227,219) (162,157)
 ```
 
-Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Face) contains a confidence score, a bounding box, and five landmarks covering the eyes, nose, and mouth.
+Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Face) contains a confidence score, a bounding box, and five [landmarks](https://pkg.go.dev/github.com/xjasonlyu/yunet#Landmarks) covering the eyes, nose, and mouth.
 
 For multiple images, create a [`Detector`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Detector) to reuse memory between calls. Use one per goroutine and call `Close` when you're done. The package-level `Detect` function is safe to call concurrently.
 
