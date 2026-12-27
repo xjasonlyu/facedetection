@@ -39,11 +39,11 @@ if err != nil {
 }
 for _, face := range faces {
 	if face.Score > 0.5 { // skip likely false positives
-		fmt.Println(face.Score, face.Rect, face.Landmarks)
+		fmt.Println(face.Score, face.Rect, face.Landmarks.Nose)
 	}
 }
 // Output:
-// 0.94 (99,72)-(227,219) {(134,126) (192,129) (162,157) (134,179) (185,182)}
+// 0.94 (99,72)-(227,219) (162,157)
 ```
 
 Each [`Face`](https://pkg.go.dev/github.com/xjasonlyu/yunet#Face) contains a confidence score, a bounding box, and five landmarks covering the eyes, nose, and mouth.
