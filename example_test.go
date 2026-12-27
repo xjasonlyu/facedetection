@@ -28,11 +28,11 @@ func ExampleDetect() {
 
 	for _, face := range faces {
 		if face.Score > 0.5 { // skip likely false positives
-			fmt.Println(face.Score, face.Rect, face.Landmarks.Nose)
+			fmt.Printf("score=%.2f rect=%v nose=%v\n", face.Score, face.Rect, face.Landmarks.Nose)
 		}
 	}
 	// Output:
-	// 0.94 (99,72)-(227,219) (162,157)
+	// score=0.94 rect=(99,72)-(227,219) nose=(162,157)
 }
 
 func ExampleDetector() {
