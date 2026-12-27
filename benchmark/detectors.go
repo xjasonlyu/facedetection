@@ -67,11 +67,15 @@ func newNativeDetector() (detector, error) {
 
 func (*nativeDetector) Close() error { return nil }
 
+type rawPoint struct{ X, Y int16 }
+
+func (p rawPoint) pt() image.Point { return image.Pt(int(p.X), int(p.Y)) }
+
 // rawFace is the layout of a face in the result buffer.
 type rawFace struct {
 	Score      int16 // from 0 to 100
 	X, Y, W, H int16
-	Landmarks  [5]struct{ X, Y int16 }
+	Landmarks  [5]rawPoint
 	_          int16 // unused
 }
 
@@ -102,18 +106,17 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]yunet.Face, error) {
 	if _, err := binary.Decode(d.result[4:], binary.LittleEndian, raw); err != nil {
 		return nil, err
 	}
-	point := func(p struct{ X, Y int16 }) image.Point { return image.Pt(int(p.X), int(p.Y)) }
 	faces := make([]yunet.Face, n)
 	for i, r := range raw {
 		f := &faces[i]
 		f.Score = float64(r.Score) / 100
 		f.Rect = image.Rect(int(r.X), int(r.Y), int(r.X)+int(r.W), int(r.Y)+int(r.H))
 		f.Landmarks = yunet.Landmarks{
-			RightEye:   point(r.Landmarks[0]),
-			LeftEye:    point(r.Landmarks[1]),
-			Nose:       point(r.Landmarks[2]),
-			MouthRight: point(r.Landmarks[3]),
-			MouthLeft:  point(r.Landmarks[4]),
+			RightEye:   r.Landmarks[0].pt(),
+			LeftEye:    r.Landmarks[1].pt(),
+			Nose:       r.Landmarks[2].pt(),
+			MouthRight: r.Landmarks[3].pt(),
+			MouthLeft:  r.Landmarks[4].pt(),
 		}
 	}
 	return faces, nil
