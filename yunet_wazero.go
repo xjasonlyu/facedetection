@@ -206,11 +206,15 @@ func (d *detector) detectLocked(img image.Image) ([]Face, error) {
 	return faces, nil
 }
 
+type rawPoint struct{ X, Y int16 }
+
+func (p rawPoint) pt() image.Point { return image.Pt(int(p.X), int(p.Y)) }
+
 // rawFace is the layout of a face in the result buffer.
 type rawFace struct {
 	Score      int16 // from 0 to 100
 	X, Y, W, H int16
-	Landmarks  [5]struct{ X, Y int16 }
+	Landmarks  [5]rawPoint
 	_          int16 // unused
 }
 
@@ -232,8 +236,12 @@ func parseFaces(buf []byte, origin image.Point) ([]Face, error) {
 		f.Score = float64(r.Score) / 100
 		f.Rect.Min = origin.Add(image.Pt(int(r.X), int(r.Y)))
 		f.Rect.Max = f.Rect.Min.Add(image.Pt(int(r.W), int(r.H)))
-		for j, p := range r.Landmarks {
-			f.Landmarks[j] = origin.Add(image.Pt(int(p.X), int(p.Y)))
+		f.Landmarks = Landmarks{
+			RightEye:         origin.Add(r.Landmarks[0].pt()),
+			LeftEye:          origin.Add(r.Landmarks[1].pt()),
+			NoseTip:          origin.Add(r.Landmarks[2].pt()),
+			RightMouthCorner: origin.Add(r.Landmarks[3].pt()),
+			LeftMouthCorner:  origin.Add(r.Landmarks[4].pt()),
 		}
 	}
 	return faces, nil

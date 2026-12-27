@@ -35,9 +35,18 @@ type Face struct {
 	// Rect is the bounding box of the face.
 	Rect image.Rectangle
 
-	// Landmarks are the right eye, left eye, nose tip, right mouth corner, and
-	// left mouth corner, in that order. Right and left are the person's own.
-	Landmarks [5]image.Point
+	// Landmarks are the positions of the eyes, nose, and mouth corners.
+	Landmarks Landmarks
+}
+
+// Landmarks holds the facial landmarks of a face. Right and left are the
+// person's own, not the viewer's.
+type Landmarks struct {
+	RightEye         image.Point
+	LeftEye          image.Point
+	NoseTip          image.Point
+	RightMouthCorner image.Point
+	LeftMouthCorner  image.Point
 }
 
 // Detect returns the faces in img in descending order of score. It returns an

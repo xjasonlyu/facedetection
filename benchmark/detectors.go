@@ -67,11 +67,15 @@ func newNativeDetector() (detector, error) {
 
 func (*nativeDetector) Close() error { return nil }
 
+type rawPoint struct{ X, Y int16 }
+
+func (p rawPoint) pt() image.Point { return image.Pt(int(p.X), int(p.Y)) }
+
 // rawFace is the layout of a face in the result buffer.
 type rawFace struct {
 	Score      int16 // from 0 to 100
 	X, Y, W, H int16
-	Landmarks  [5]struct{ X, Y int16 }
+	Landmarks  [5]rawPoint
 	_          int16 // unused
 }
 
@@ -107,8 +111,12 @@ func (d *nativeDetector) Detect(img *image.RGBA) ([]yunet.Face, error) {
 		f := &faces[i]
 		f.Score = float64(r.Score) / 100
 		f.Rect = image.Rect(int(r.X), int(r.Y), int(r.X)+int(r.W), int(r.Y)+int(r.H))
-		for j, p := range r.Landmarks {
-			f.Landmarks[j] = image.Pt(int(p.X), int(p.Y))
+		f.Landmarks = yunet.Landmarks{
+			RightEye:         r.Landmarks[0].pt(),
+			LeftEye:          r.Landmarks[1].pt(),
+			NoseTip:          r.Landmarks[2].pt(),
+			RightMouthCorner: r.Landmarks[3].pt(),
+			LeftMouthCorner:  r.Landmarks[4].pt(),
 		}
 	}
 	return faces, nil
