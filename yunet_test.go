@@ -379,22 +379,31 @@ func TestDetectorCopy(t *testing.T) {
 // is closed.
 func TestDetectorReassign(t *testing.T) {
 	other := newTestDetector(t)
-	for _, next := range []Detector{*other, {}} {
-		d := newTestDetector(t)
-		c := *d
-		img := hookImage{image.NewGray(image.Rect(0, 0, 100, 100)), func() {
-			c = next
-			panic("cannot read pixel")
-		}}
-		if _, err := c.Detect(img); err == nil {
-			t.Error("Detect succeeded, want an error")
-		}
-		if d.mod != nil {
-			t.Error("the detector in use was not closed")
-		}
-		if other.mod == nil {
-			t.Fatal("another detector was closed")
-		}
+	tests := []struct {
+		name string
+		next Detector
+	}{
+		{"other", *other},
+		{"zero", Detector{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newTestDetector(t)
+			c := *d
+			img := hookImage{image.NewGray(image.Rect(0, 0, 100, 100)), func() {
+				c = tt.next
+				panic("cannot read pixel")
+			}}
+			if _, err := c.Detect(img); err == nil {
+				t.Error("Detect succeeded, want an error")
+			}
+			if d.mod != nil {
+				t.Error("the detector in use was not closed")
+			}
+			if other.mod == nil {
+				t.Error("another detector was closed")
+			}
+		})
 	}
 }
 
