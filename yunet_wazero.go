@@ -50,8 +50,8 @@ type Detector struct {
 }
 
 type detector struct {
-	// mu serializes Detect and Close so a concurrent Close waits for Detect
-	// to finish. It guards the fields below.
+	// mu guards the fields below and ensures that Close waits for an ongoing
+	// Detect to finish.
 	mu sync.Mutex
 
 	mod     api.Module
