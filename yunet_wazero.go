@@ -98,10 +98,23 @@ func New() (*Detector, error) {
 // The Detector remains usable after [ErrEmptyImage] and [ErrImageTooLarge].
 // After any other error, it is closed and the caller must create a new one.
 // Calling Detect on a closed Detector returns [ErrClosed].
-func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
+func (d *Detector) Detect(img image.Image) ([]Face, error) {
 	if d.detector == nil {
 		return nil, ErrClosed
 	}
+	return d.detector.detect(img)
+}
+
+// Close releases the memory held by the Detector. After Close is called,
+// [Detector.Detect] returns [ErrClosed]. It is safe to call Close more than once.
+func (d *Detector) Close() error {
+	if d.detector == nil {
+		return nil
+	}
+	return d.detector.close()
+}
+
+func (d *detector) detect(img image.Image) (faces []Face, err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.mod == nil {
@@ -122,18 +135,13 @@ func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 		}
 	}()
 
-	if faces, err = d.detect(img); err != nil {
+	if faces, err = d.detectLocked(img); err != nil {
 		return nil, fmt.Errorf("yunet: %w", err)
 	}
 	return faces, nil
 }
 
-// Close releases the memory held by the Detector. After Close is called,
-// [Detector.Detect] returns [ErrClosed]. It is safe to call Close more than once.
-func (d *Detector) Close() error {
-	if d.detector == nil {
-		return nil
-	}
+func (d *detector) close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.closeLocked()
@@ -152,9 +160,9 @@ func (d *detector) closeLocked() error {
 	return mod.Close(context.Background())
 }
 
-// detect calls facedetect_hw_cnn on img. On error, the caller must close the
+// detectLocked calls facedetect_hw_cnn on img. On error, the caller must close the
 // module to release the buffer, because calling free is not safe after a trap.
-func (d *detector) detect(img image.Image) ([]Face, error) {
+func (d *detector) detectLocked(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	size := uint64(width) * uint64(height) * 3

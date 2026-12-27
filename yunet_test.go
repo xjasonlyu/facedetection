@@ -375,6 +375,29 @@ func TestDetectorCopy(t *testing.T) {
 	}
 }
 
+// Reassigning a Detector while it reads an image must not affect which module
+// is closed.
+func TestDetectorReassign(t *testing.T) {
+	other := newTestDetector(t)
+	for _, next := range []Detector{*other, {}} {
+		d := newTestDetector(t)
+		c := *d
+		img := hookImage{image.NewGray(image.Rect(0, 0, 100, 100)), func() {
+			c = next
+			panic("cannot read pixel")
+		}}
+		if _, err := c.Detect(img); err == nil {
+			t.Error("Detect succeeded, want an error")
+		}
+		if d.mod != nil {
+			t.Error("the detector in use was not closed")
+		}
+		if other.mod == nil {
+			t.Fatal("another detector was closed")
+		}
+	}
+}
+
 func TestDetectorZeroValue(t *testing.T) {
 	var d Detector
 	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 10, 10))); !errors.Is(err, ErrClosed) {
