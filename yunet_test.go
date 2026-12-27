@@ -186,9 +186,13 @@ func TestDetectBoundsOffset(t *testing.T) {
 	for i := range want {
 		f := &want[i]
 		f.Rect = f.Rect.Add(offset)
-		l := &f.Landmarks
-		for _, p := range []*image.Point{&l.RightEye, &l.LeftEye, &l.Nose, &l.MouthRight, &l.MouthLeft} {
-			*p = p.Add(offset)
+		l := f.Landmarks
+		f.Landmarks = Landmarks{
+			RightEye:   l.RightEye.Add(offset),
+			LeftEye:    l.LeftEye.Add(offset),
+			Nose:       l.Nose.Add(offset),
+			MouthRight: l.MouthRight.Add(offset),
+			MouthLeft:  l.MouthLeft.Add(offset),
 		}
 	}
 	if got := mustDetect(t, moved); !slices.Equal(got, want) {
