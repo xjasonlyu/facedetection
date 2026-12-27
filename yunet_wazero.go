@@ -161,8 +161,7 @@ func (d *detector) closeLocked() error {
 }
 
 // detectLocked calls facedetect_hw_cnn on img. On error, the caller must close
-// the module to release the buffer, because calling free is not safe after a
-// trap.
+// the module to release the buffer, because free is not safe after a trap.
 func (d *detector) detectLocked(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
