@@ -45,7 +45,7 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 // A Detector is not safe for concurrent use by multiple goroutines.
 // Use one per goroutine instead.
 type Detector struct {
-	// Behind a pointer (as in os.File) so copies share the state and its cleanup.
+	// Behind a pointer so copies share the state and its cleanup.
 	*detector
 }
 
