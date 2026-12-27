@@ -35,12 +35,12 @@ type Face struct {
 	// Rect is the bounding box of the face.
 	Rect image.Rectangle
 
-	// Landmarks are the facial landmarks of the face.
+	// Landmarks are the positions of the eyes, nose, and mouth corners.
 	Landmarks Landmarks
 }
 
 // Landmarks are the facial landmarks of a face. Right and left are the person's
-// own.
+// own, not the viewer's.
 type Landmarks struct {
 	RightEye   image.Point
 	LeftEye    image.Point
