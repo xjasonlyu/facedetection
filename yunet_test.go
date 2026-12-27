@@ -92,7 +92,7 @@ func TestDetect(t *testing.T) {
 		{"MouthLeft", got.Landmarks.MouthLeft, want.Landmarks.MouthLeft},
 	} {
 		if !near(p.got, p.want) {
-			t.Errorf("%s = %v, want about %v", p.name, p.got, p.want)
+			t.Errorf("Landmarks.%s = %v, want about %v", p.name, p.got, p.want)
 		}
 	}
 }
@@ -186,13 +186,13 @@ func TestDetectBoundsOffset(t *testing.T) {
 	for i := range want {
 		f := &want[i]
 		f.Rect = f.Rect.Add(offset)
-		l := f.Landmarks
+		lm := f.Landmarks
 		f.Landmarks = Landmarks{
-			RightEye:   l.RightEye.Add(offset),
-			LeftEye:    l.LeftEye.Add(offset),
-			Nose:       l.Nose.Add(offset),
-			MouthRight: l.MouthRight.Add(offset),
-			MouthLeft:  l.MouthLeft.Add(offset),
+			RightEye:   lm.RightEye.Add(offset),
+			LeftEye:    lm.LeftEye.Add(offset),
+			Nose:       lm.Nose.Add(offset),
+			MouthRight: lm.MouthRight.Add(offset),
+			MouthLeft:  lm.MouthLeft.Add(offset),
 		}
 	}
 	if got := mustDetect(t, moved); !slices.Equal(got, want) {

@@ -57,12 +57,12 @@ func main() {
 			fill(r.Min.X, r.Max.Y-w, r.Max.X, r.Max.Y, green)
 			fill(r.Min.X, r.Min.Y, r.Min.X+w, r.Max.Y, green)
 			fill(r.Max.X-w, r.Min.Y, r.Max.X, r.Max.Y, green)
-			l := face.Landmarks
-			dot(l.RightEye, blue)
-			dot(l.LeftEye, blue)
-			dot(l.Nose, red)
-			dot(l.MouthRight, red)
-			dot(l.MouthLeft, red)
+			lm := face.Landmarks
+			dot(lm.RightEye, blue)
+			dot(lm.LeftEye, blue)
+			dot(lm.Nose, red)
+			dot(lm.MouthRight, red)
+			dot(lm.MouthLeft, red)
 		}
 	}
 
