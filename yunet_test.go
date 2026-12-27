@@ -10,6 +10,7 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"os"
+	"runtime"
 	"slices"
 	"sync"
 	"testing"
@@ -324,6 +325,85 @@ func TestDetectorClose(t *testing.T) {
 		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
 			t.Errorf("Detect after Close: got error %v, want %v", err, ErrClosed)
 		}
+	}
+}
+
+func TestDetectorCleanup(t *testing.T) {
+	d, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 100, 100))); err != nil {
+		t.Fatal(err)
+	}
+	mod := d.mod
+	runtime.GC()
+	if mod.IsClosed() {
+		t.Fatal("the module was closed while the detector was reachable")
+	}
+	runtime.KeepAlive(d)
+
+	// d is unreachable from here on.
+	for deadline := time.Now().Add(10 * time.Second); !mod.IsClosed(); {
+		if time.Now().After(deadline) {
+			t.Fatal("the module was not closed after the detector became unreachable")
+		}
+		runtime.GC()
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// A copy must stay usable after the original is garbage collected.
+func TestDetectorCopy(t *testing.T) {
+	d, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := *d
+	defer c.Close()
+
+	// d is unreachable from here on.
+	for range 10 {
+		runtime.GC()
+		time.Sleep(time.Millisecond)
+	}
+	if c.mod.IsClosed() {
+		t.Fatal("the module was closed while a copy was reachable")
+	}
+	if _, err := c.Detect(image.NewGray(image.Rect(0, 0, 100, 100))); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Reassigning a Detector while it reads an image must not affect which module
+// is closed.
+func TestDetectorReassign(t *testing.T) {
+	other := newTestDetector(t)
+	tests := []struct {
+		name string
+		next Detector
+	}{
+		{"other", *other},
+		{"zero", Detector{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newTestDetector(t)
+			c := *d
+			img := hookImage{image.NewGray(image.Rect(0, 0, 100, 100)), func() {
+				c = tt.next
+				panic("cannot read pixel")
+			}}
+			if _, err := c.Detect(img); err == nil {
+				t.Error("Detect succeeded, want an error")
+			}
+			if d.mod != nil {
+				t.Error("the detector in use was not closed")
+			}
+			if other.mod == nil {
+				t.Error("another detector was closed")
+			}
+		})
 	}
 }
 
