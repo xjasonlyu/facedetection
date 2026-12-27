@@ -39,7 +39,7 @@ if err != nil {
 }
 for _, face := range faces {
 	if face.Score > 0.5 { // skip likely false positives
-		fmt.Printf("score=%.2f rect=%v nose=%v\n", face.Score, face.Rect, face.Landmarks.Nose)
+		fmt.Printf("score=%.2f rect=%v nose=%v\n", face.Score, face.Rect, face.Landmarks.NoseTip)
 	}
 }
 // Output:

@@ -62,11 +62,11 @@ func TestDetect(t *testing.T) {
 	want := Face{
 		Rect: image.Rect(99, 72, 227, 219),
 		Landmarks: Landmarks{
-			RightEye:   image.Pt(134, 126),
-			LeftEye:    image.Pt(192, 129),
-			Nose:       image.Pt(162, 157),
-			MouthRight: image.Pt(134, 179),
-			MouthLeft:  image.Pt(185, 182),
+			RightEye:         image.Pt(134, 126),
+			LeftEye:          image.Pt(192, 129),
+			NoseTip:          image.Pt(162, 157),
+			RightMouthCorner: image.Pt(134, 179),
+			LeftMouthCorner:  image.Pt(185, 182),
 		},
 	}
 
@@ -87,9 +87,9 @@ func TestDetect(t *testing.T) {
 	}{
 		{"RightEye", got.Landmarks.RightEye, want.Landmarks.RightEye},
 		{"LeftEye", got.Landmarks.LeftEye, want.Landmarks.LeftEye},
-		{"Nose", got.Landmarks.Nose, want.Landmarks.Nose},
-		{"MouthRight", got.Landmarks.MouthRight, want.Landmarks.MouthRight},
-		{"MouthLeft", got.Landmarks.MouthLeft, want.Landmarks.MouthLeft},
+		{"NoseTip", got.Landmarks.NoseTip, want.Landmarks.NoseTip},
+		{"RightMouthCorner", got.Landmarks.RightMouthCorner, want.Landmarks.RightMouthCorner},
+		{"LeftMouthCorner", got.Landmarks.LeftMouthCorner, want.Landmarks.LeftMouthCorner},
 	} {
 		if !near(p.got, p.want) {
 			t.Errorf("Landmarks.%s = %v, want about %v", p.name, p.got, p.want)
@@ -108,7 +108,7 @@ func TestDetectGroup(t *testing.T) {
 		t.Errorf("got %d faces, want %d: %+v", len(faces), len(noses), faces)
 	}
 	for _, nose := range noses {
-		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks.Nose, nose) })
+		i := slices.IndexFunc(faces, func(f Face) bool { return near(f.Landmarks.NoseTip, nose) })
 		if i < 0 {
 			t.Errorf("no face with its nose at about %v: %+v", nose, faces)
 			continue
@@ -129,7 +129,7 @@ func TestDetectCrowd(t *testing.T) {
 		t.Errorf("got %d faces, want 31: %+v", len(faces), faces)
 	}
 	for _, f := range faces {
-		if nose := f.Landmarks.Nose; f.Score < 0.8 || !nose.In(f.Rect) {
+		if nose := f.Landmarks.NoseTip; f.Score < 0.8 || !nose.In(f.Rect) {
 			t.Errorf("got %+v, want a score of at least 0.8 and a Rect around the nose", f)
 		}
 	}
@@ -188,11 +188,11 @@ func TestDetectBoundsOffset(t *testing.T) {
 		f.Rect = f.Rect.Add(offset)
 		lm := f.Landmarks
 		f.Landmarks = Landmarks{
-			RightEye:   lm.RightEye.Add(offset),
-			LeftEye:    lm.LeftEye.Add(offset),
-			Nose:       lm.Nose.Add(offset),
-			MouthRight: lm.MouthRight.Add(offset),
-			MouthLeft:  lm.MouthLeft.Add(offset),
+			RightEye:         lm.RightEye.Add(offset),
+			LeftEye:          lm.LeftEye.Add(offset),
+			NoseTip:          lm.NoseTip.Add(offset),
+			RightMouthCorner: lm.RightMouthCorner.Add(offset),
+			LeftMouthCorner:  lm.LeftMouthCorner.Add(offset),
 		}
 	}
 	if got := mustDetect(t, moved); !slices.Equal(got, want) {
@@ -426,22 +426,22 @@ func TestParseFaces(t *testing.T) {
 			Score: 0.9,
 			Rect:  image.Rect(95, 210, 115, 240),
 			Landmarks: Landmarks{
-				RightEye:   image.Pt(101, 215),
-				LeftEye:    image.Pt(109, 216),
-				Nose:       image.Pt(105, 220),
-				MouthRight: image.Pt(102, 225),
-				MouthLeft:  image.Pt(108, 226),
+				RightEye:         image.Pt(101, 215),
+				LeftEye:          image.Pt(109, 216),
+				NoseTip:          image.Pt(105, 220),
+				RightMouthCorner: image.Pt(102, 225),
+				LeftMouthCorner:  image.Pt(108, 226),
 			},
 		},
 		{
 			Score: 0.5,
 			Rect:  image.Rect(160, 240, 185, 275),
 			Landmarks: Landmarks{
-				RightEye:   image.Pt(165, 245),
-				LeftEye:    image.Pt(175, 246),
-				Nose:       image.Pt(170, 250),
-				MouthRight: image.Pt(166, 255),
-				MouthLeft:  image.Pt(174, 256),
+				RightEye:         image.Pt(165, 245),
+				LeftEye:          image.Pt(175, 246),
+				NoseTip:          image.Pt(170, 250),
+				RightMouthCorner: image.Pt(166, 255),
+				LeftMouthCorner:  image.Pt(174, 256),
 			},
 		},
 	}

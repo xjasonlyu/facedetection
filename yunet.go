@@ -42,11 +42,11 @@ type Face struct {
 // Landmarks holds the facial landmarks of a face. Right and left are the
 // person's own, not the viewer's.
 type Landmarks struct {
-	RightEye   image.Point
-	LeftEye    image.Point
-	Nose       image.Point // tip of the nose
-	MouthRight image.Point // right corner of the mouth
-	MouthLeft  image.Point // left corner of the mouth
+	RightEye         image.Point
+	LeftEye          image.Point
+	NoseTip          image.Point
+	RightMouthCorner image.Point
+	LeftMouthCorner  image.Point
 }
 
 // Detect returns the faces in img in descending order of score. It returns an

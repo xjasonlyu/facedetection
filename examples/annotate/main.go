@@ -60,9 +60,9 @@ func main() {
 			lm := face.Landmarks
 			dot(lm.RightEye, blue)
 			dot(lm.LeftEye, blue)
-			dot(lm.Nose, red)
-			dot(lm.MouthRight, red)
-			dot(lm.MouthLeft, red)
+			dot(lm.NoseTip, red)
+			dot(lm.RightMouthCorner, red)
+			dot(lm.LeftMouthCorner, red)
 		}
 	}
 

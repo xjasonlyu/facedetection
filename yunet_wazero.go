@@ -210,11 +210,11 @@ func parseFaces(buf []byte, origin image.Point) ([]Face, error) {
 		f.Rect.Min = origin.Add(image.Pt(int(r.X), int(r.Y)))
 		f.Rect.Max = f.Rect.Min.Add(image.Pt(int(r.W), int(r.H)))
 		f.Landmarks = Landmarks{
-			RightEye:   origin.Add(r.Landmarks[0].pt()),
-			LeftEye:    origin.Add(r.Landmarks[1].pt()),
-			Nose:       origin.Add(r.Landmarks[2].pt()),
-			MouthRight: origin.Add(r.Landmarks[3].pt()),
-			MouthLeft:  origin.Add(r.Landmarks[4].pt()),
+			RightEye:         origin.Add(r.Landmarks[0].pt()),
+			LeftEye:          origin.Add(r.Landmarks[1].pt()),
+			NoseTip:          origin.Add(r.Landmarks[2].pt()),
+			RightMouthCorner: origin.Add(r.Landmarks[3].pt()),
+			LeftMouthCorner:  origin.Add(r.Landmarks[4].pt()),
 		}
 	}
 	return faces, nil
