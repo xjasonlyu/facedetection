@@ -50,14 +50,16 @@ type Detector struct {
 }
 
 type detector struct {
-	// mu serializes Detect and Close so a concurrent Close waits for Detect
-	// to finish.
-	mu         sync.Mutex
-	mod        api.Module
+	// mu guards the fields below and ensures that Close waits for an ongoing
+	// Detect to finish.
+	mu sync.Mutex
+
+	mod     api.Module
+	cleanup runtime.Cleanup
+
 	malloc     api.Function
 	free       api.Function
 	facedetect api.Function
-	cleanup    runtime.Cleanup
 }
 
 // New returns a new [Detector].
