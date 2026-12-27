@@ -39,8 +39,8 @@ type Face struct {
 	Landmarks Landmarks
 }
 
-// Landmarks are the facial landmarks of a face. Right and left are the person's
-// own, not the viewer's.
+// Landmarks holds the facial landmarks of a face. Right and left are the
+// person's own, not the viewer's.
 type Landmarks struct {
 	RightEye   image.Point
 	LeftEye    image.Point
