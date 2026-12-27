@@ -10,6 +10,7 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"os"
+	"runtime"
 	"slices"
 	"sync"
 	"testing"
@@ -324,6 +325,53 @@ func TestDetectorClose(t *testing.T) {
 		if _, err := d.Detect(img); !errors.Is(err, ErrClosed) {
 			t.Errorf("Detect after Close: got error %v, want %v", err, ErrClosed)
 		}
+	}
+}
+
+func TestDetectorCleanup(t *testing.T) {
+	d, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Detect(image.NewGray(image.Rect(0, 0, 100, 100))); err != nil {
+		t.Fatal(err)
+	}
+	mod := d.mod
+	runtime.GC()
+	if mod.IsClosed() {
+		t.Fatal("the module was closed while the detector was reachable")
+	}
+	runtime.KeepAlive(d)
+
+	// d is unreachable from here on.
+	for deadline := time.Now().Add(10 * time.Second); !mod.IsClosed(); {
+		if time.Now().After(deadline) {
+			t.Fatal("the module was not closed after the detector became unreachable")
+		}
+		runtime.GC()
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// A copy must stay usable after the original is garbage collected.
+func TestDetectorCopy(t *testing.T) {
+	d, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := *d
+	defer c.Close()
+
+	// d is unreachable from here on.
+	for range 10 {
+		runtime.GC()
+		time.Sleep(time.Millisecond)
+	}
+	if c.mod.IsClosed() {
+		t.Fatal("the module was closed while a copy was reachable")
+	}
+	if _, err := c.Detect(image.NewGray(image.Rect(0, 0, 100, 100))); err != nil {
+		t.Fatal(err)
 	}
 }
 

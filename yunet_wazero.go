@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"runtime"
 	"sync"
 
 	"github.com/tetratelabs/wazero"
@@ -44,6 +45,12 @@ var loadWasm = sync.OnceValues(func() (wazero.Runtime, wazero.CompiledModule) {
 // A Detector is not safe for concurrent use by multiple goroutines.
 // Use one per goroutine instead.
 type Detector struct {
+	// As in os.File, the state is behind a pointer so that copies of a Detector
+	// share it and the cleanup only runs once all of them are unreachable.
+	*detector
+}
+
+type detector struct {
 	// mu serializes Detect and Close so a concurrent Close waits for Detect
 	// to finish.
 	mu         sync.Mutex
@@ -51,6 +58,7 @@ type Detector struct {
 	malloc     api.Function
 	free       api.Function
 	facedetect api.Function
+	cleanup    runtime.Cleanup
 }
 
 // New returns a new [Detector].
@@ -73,12 +81,17 @@ func New() (*Detector, error) {
 	if err != nil {
 		return nil, fmt.Errorf("yunet: %w", err)
 	}
-	return &Detector{
+	d := &detector{
 		mod:        mod,
 		malloc:     mod.ExportedFunction("malloc"),
 		free:       mod.ExportedFunction("free"),
 		facedetect: mod.ExportedFunction("facedetect_hw_cnn"),
-	}, nil
+	}
+	// Close the module if the caller drops the Detector without calling Close.
+	d.cleanup = runtime.AddCleanup(d, func(mod api.Module) {
+		mod.Close(context.Background())
+	}, mod)
+	return &Detector{d}, nil
 }
 
 // Detect returns the faces in img. See the function [Detect] for details.
@@ -87,6 +100,9 @@ func New() (*Detector, error) {
 // After any other error, it is closed and the caller must create a new one.
 // Calling Detect on a closed Detector returns [ErrClosed].
 func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
+	if d.detector == nil {
+		return nil, ErrClosed
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.mod == nil {
@@ -116,15 +132,19 @@ func (d *Detector) Detect(img image.Image) (faces []Face, err error) {
 // Close releases the memory held by the Detector. After Close is called,
 // [Detector.Detect] returns [ErrClosed]. It is safe to call Close more than once.
 func (d *Detector) Close() error {
+	if d.detector == nil {
+		return nil
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.closeLocked()
 }
 
-func (d *Detector) closeLocked() error {
+func (d *detector) closeLocked() error {
 	if d.mod == nil {
 		return nil
 	}
+	d.cleanup.Stop()
 	mod := d.mod
 	d.mod = nil
 	d.malloc = nil
@@ -135,7 +155,7 @@ func (d *Detector) closeLocked() error {
 
 // detect calls facedetect_hw_cnn on img. On error, the caller must close the
 // module to release the buffer, because calling free is not safe after a trap.
-func (d *Detector) detect(img image.Image) ([]Face, error) {
+func (d *detector) detect(img image.Image) ([]Face, error) {
 	ctx := context.Background()
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	size := uint64(width) * uint64(height) * 3
