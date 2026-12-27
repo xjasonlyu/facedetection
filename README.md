@@ -22,16 +22,16 @@ go run ./examples/annotate testdata/astronaut.jpg output.jpg
 
 ## Comparison
 
-| | yunet | [GoCV](https://gocv.io/) (YuNet) | GoCV (Haar) | [pigo](https://github.com/esimov/pigo) |
+| Feature | yunet | [GoCV](https://gocv.io/) (YuNet) | GoCV (Haar) | [pigo](https://github.com/esimov/pigo) |
 |---|:---:|:---:|:---:|:---:|
 | Neural network | ✅ | ✅ | ❌ | ❌ |
 | No cgo or shared libraries | ✅ | ❌ | ❌ | ✅ |
 | Embedded model | ✅ | ❌ | ❌ | ✅ |
-| Facial landmarks | ✅ | ✅ | ❌ | ✅ |
+| Facial landmarks | ✅ | ✅ | ❌ | Separate step |
 | Recall on [WIDER FACE](http://shuoyang1213.me/WIDERFACE/) | 84.1% | 84.3% | 33.9% | 38.5% |
 | Time per 640×480 image | 12 ms | 8 ms | 41 ms | 46 ms |
 
-Recall is compared at the same number of false positives, and time on one thread of an Apple M5. GoCV 0.43 was tested separately from the [benchmark](benchmark/README.md).
+Recall is measured at IoU 0.5 for faces at least 20 pixels tall, allowing about 1.8 false positives per image. Times are for a single thread on an Apple M5. GoCV 0.43 was tested separately from the [benchmark](benchmark/README.md).
 
 ## Install
 
